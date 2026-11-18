@@ -263,10 +263,11 @@ class GDBClientSession(threading.Thread):
             self._did_cleanup = True
 
             try:
-                self._connected_socket.close()
-                if self._packet_io is not None:
-                    self._packet_io._closed = True
-                    self._packet_io.stop()
+                try:
+                    if self._packet_io is not None:
+                        self._packet_io.stop()
+                finally:
+                    self._connected_socket.close()
             except Exception as e:
                 LOG.debug("Error stopping packet I/O or closing socket: %s", e,
                         exc_info=self._server.session.log_tracebacks,

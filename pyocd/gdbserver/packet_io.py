@@ -98,6 +98,7 @@ class GDBServerPacketIOThread(threading.Thread):
             self._clear_send_acks = True
 
     def stop(self, timeout: float = 1.0):
+        self._closed = True
         self._shutdown_event.set()
         self.join(timeout)
 
