@@ -204,7 +204,21 @@ class GdbserverSubcommand(SubcommandBase):
             LOG.error("Exception occurred while creating session: %s", e)
             return 1
 
+        # Check if quiet initialization should be applied
+        quiet_init = (not any((self._args.verbose, self._args.quiet, self._args.log_level))
+                      and session.options.get('logging') is None
+                      and session.cbuild_run is not None)
+        # Apply quiet initialization
+        if quiet_init:
+            logging.getLogger().setLevel(logging.WARNING)
+            logging.getLogger(type(session.cbuild_run).__module__).setLevel(logging.INFO)
+
         with session:
+            # Restore default log level after quiet initialization
+            if quiet_init:
+                logging.getLogger(type(session.cbuild_run).__module__).setLevel(logging.NOTSET)
+                logging.getLogger().setLevel(self.DEFAULT_LOG_LEVEL)
+
             # Validate the core selection.
             all_cores = set(session.target.cores.keys())
             if core_list is None:
