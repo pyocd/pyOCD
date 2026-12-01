@@ -121,6 +121,18 @@ class GDBDebugContextFacade(object):
         @exception CoreRegisterAccessError
         """
         LOG.debug("GDB setting register context")
+
+        # Strip the packet checksum trailer when present (hex data cannot contain '#').
+        data = data.split(b'#')[0]
+
+        # The packet must contain exactly one complete value for every register in the
+        # context. A truncated packet would otherwise silently write wrong values for
+        # the registers covered by its partial final chunk.
+        expected_length = sum(align_up(reg.bitsize // 4, 2) for reg in self._register_list)
+        if len(data) != expected_length:
+            raise ValueError(f"register context data length {len(data)} does not match "
+                    f"expected length {expected_length}")
+
         reg_num_list = []
         reg_data_list = []
         offset = 0
@@ -147,6 +159,10 @@ class GDBDebugContextFacade(object):
         """
         reg = self._gdb_regnum_map.get(gdb_regnum, None)
         if reg is not None:
+            expected_length = align_up(reg.bitsize // 4, 2)
+            if len(data) != expected_length:
+                raise ValueError(f"register data length {len(data)} does not match "
+                        f"expected length {expected_length} for register {reg.name}")
             value = conversion.hex_le_to_uint(data, reg.bitsize)
             LOG.debug("GDB: write reg %s: 0x%X", reg.name, value)
             self._context.write_core_register_raw(reg.name, value)
