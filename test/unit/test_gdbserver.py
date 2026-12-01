@@ -14,6 +14,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import pytest
+
 from pyocd.gdbserver.gdbserver import (
     escape,
     unescape,
@@ -65,3 +67,80 @@ class TestGdbServerEscaping:
     def test_unescape_combined(self):
         assert unescape(b"}\x03}\x04}]}\x0a") == list(b"#$}*")
         assert unescape(b"}]}]}]") == list(b"}}}")
+
+class TestBinaryMemoryWriteValidation:
+    """Validation of the X (write memory binary) packet length."""
+
+    def _server(self):
+        from unittest import mock
+        from pyocd.gdbserver.gdbserver import GDBServer
+        server = GDBServer.__new__(GDBServer)
+        server.target_context = mock.Mock()
+        return server
+
+    def test_write_memory_matching_length(self):
+        server = self._server()
+        resp = server.write_memory(None, b"20000000,4:abcd#00")
+        assert resp.startswith(b"$OK#")
+        server.target_context.write_memory_block8.assert_called_once_with(0x20000000, list(b"abcd"))
+
+    def test_write_memory_short_data_rejected(self):
+        server = self._server()
+        resp = server.write_memory(None, b"20000000,4:ab#00")
+        assert resp.startswith(b"$E01#")
+        server.target_context.write_memory_block8.assert_not_called()
+
+    def test_write_memory_long_data_rejected(self):
+        server = self._server()
+        resp = server.write_memory(None, b"20000000,1:abcd#00")
+        assert resp.startswith(b"$E01#")
+        server.target_context.write_memory_block8.assert_not_called()
+
+    def test_write_memory_zero_length(self):
+        server = self._server()
+        resp = server.write_memory(None, b"20000000,0:#00")
+        assert resp.startswith(b"$OK#")
+        server.target_context.write_memory_block8.assert_not_called()
+
+class TestRegisterDataValidation:
+    """Validation of G/P packet register data lengths."""
+
+    def _facade(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        from pyocd.gdbserver.context_facade import GDBDebugContextFacade
+        facade = GDBDebugContextFacade.__new__(GDBDebugContextFacade)
+        regs = [SimpleNamespace(name=f"r{i}", index=i, gdb_regnum=i, bitsize=32) for i in range(3)]
+        facade._register_list = regs
+        facade._gdb_regnum_map = {r.gdb_regnum: r for r in regs}
+        facade._context = mock.Mock()
+        return facade
+
+    def test_set_register_context_valid(self):
+        facade = self._facade()
+        facade.set_register_context(b"01000000" b"02000000" b"03000000" + b"#00")
+        facade._context.write_core_registers_raw.assert_called_once_with([0, 1, 2], [1, 2, 3])
+
+    def test_set_register_context_truncated(self):
+        facade = self._facade()
+        with pytest.raises(ValueError):
+            # One full register plus a single trailing nibble.
+            facade.set_register_context(b"01000000" b"0" + b"#00")
+        facade._context.write_core_registers_raw.assert_not_called()
+
+    def test_set_register_valid(self):
+        facade = self._facade()
+        facade.set_register(1, b"04030201")
+        facade._context.write_core_register_raw.assert_called_once_with("r1", 0x01020304)
+
+    def test_set_register_short_data(self):
+        facade = self._facade()
+        with pytest.raises(ValueError):
+            facade.set_register(1, b"0102")
+        facade._context.write_core_register_raw.assert_not_called()
+
+    def test_set_register_long_data(self):
+        facade = self._facade()
+        with pytest.raises(ValueError):
+            facade.set_register(1, b"0403020100")
+        facade._context.write_core_register_raw.assert_not_called()
