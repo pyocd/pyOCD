@@ -778,7 +778,11 @@ class DebugPort(DelegateHavingMixIn):
 
             # Update the selected DP bank.
             self.lock()
-            self._write_dp_select(SELECT_DPBANKSEL_MASK, dpbanksel)
+            try:
+                self._write_dp_select(SELECT_DPBANKSEL_MASK, dpbanksel)
+            except Exception:
+                self.unlock()
+                raise
             return True
         else:
             return False
@@ -881,13 +885,16 @@ class DebugPort(DelegateHavingMixIn):
 
         # Write DP SELECT to select the probe.
         self.lock()
-        if self.adi_version == ADIVersion.ADIv5:
-            self._write_dp_select(SELECT_AP_MASK, addr & SELECT_AP_MASK)
-        elif self.adi_version == ADIVersion.ADIv6:
-            self._write_dp_select(SELECT_APADDR_MASK, addr & SELECT_APADDR_MASK)
-        else:
+        try:
+            if self.adi_version == ADIVersion.ADIv5:
+                self._write_dp_select(SELECT_AP_MASK, addr & SELECT_AP_MASK)
+            elif self.adi_version == ADIVersion.ADIv6:
+                self._write_dp_select(SELECT_APADDR_MASK, addr & SELECT_APADDR_MASK)
+            else:
+                assert False, "invalid ADI version"
+        except Exception:
             self.unlock()
-            assert False, "invalid ADI version"
+            raise
         return True
 
     def write_ap(self, addr: int, data: int) -> None:
@@ -1168,6 +1175,18 @@ class APAccessMemoryInterface(memory_interface.MemoryInterface):
     def read_memory_block32(self, addr: int, size: int) -> Sequence[int]:
         """@brief Read an aligned block of 32-bit words."""
         addr += self._offset
-        result_cbs = [self._dp.read_ap(addr + i * 4, now=False) for i in range(size)]
-        result = [cb() for cb in result_cbs]
+        result_cbs = []
+        result = []
+        c = 0
+        try:
+            for i in range(size):
+                result_cbs.append(self._dp.read_ap(addr + i * 4, now=False))
+            for c, cb in enumerate(result_cbs, start=1):
+                result.append(cb())
+        finally:
+            for cb in result_cbs[c:]:
+                try:
+                    cb()
+                except Exception:
+                    pass
         return result
