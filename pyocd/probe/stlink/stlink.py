@@ -378,7 +378,7 @@ class STLink(object):
             if status in self._ERROR_CLASSES:
                 raise self._ERROR_CLASSES[status](error_message)
             else:
-                raise exceptions.ProbeError(error_message)
+                raise exceptions.ProbeError(error_message, status=status)
 
     def _clear_sticky_error(self):
         with self._lock:
