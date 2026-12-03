@@ -49,8 +49,9 @@ class Board(GraphNode):
 
         1. `target` parameter
         2. `target_override` session option
-        3. `board_info.target` parameter
-        4. Last resort `cortex_m` target type. If this type is used, a warning is printed (unless the
+        3. `cbuild-run` target
+        4. `board_info.target` parameter
+        5. Last resort `cortex_m` target type. If this type is used, a warning is printed (unless the
             `warning.cortex_m_default` option is disabled).
 
         @param self
@@ -115,6 +116,10 @@ class Board(GraphNode):
         # Create target from the cmsis-pack-manager cache.
         if self._target_type not in TARGET:
             pack_target.ManagedPacks.populate_target(target)
+
+        # Create target from the cpackget target index.
+        if self._target_type not in TARGET:
+            pack_target.PackTargets.populate_target_from_index(target)
 
         # Create Target instance.
         try:

@@ -23,6 +23,7 @@ from typing import (cast, Callable, Dict, IO, Iterable, List, Optional, Set, Typ
 
 
 from .cmsis_pack import (CmsisPack, CmsisPackDevice, MalformedCmsisPackError)
+from .target_index import (TargetIndex, TargetIndexError)
 from ..family import FAMILIES
 from .. import (normalise_target_type_name, TARGET)
 from ...core import exceptions
@@ -544,6 +545,20 @@ class PackTargets:
         return CoreSightTarget
 
     @staticmethod
+    def populate_target_from_index(target_name: str) -> None:
+        """@brief Register the requested indexed target for the lifetime of this process.
+
+        Call this when the target is absent from TARGET.
+        Expected resolution errors are logged and leave the target unregistered.
+        """
+        try:
+            device = TargetIndex().load_device(target_name)
+        except TargetIndexError as err:
+            LOG.warning("Cannot resolve target %r from cpackget target index: %s", target_name, err)
+            return
+        PackTargets.populate_device(device)
+
+    @staticmethod
     def _generate_pack_target_class(dev: CmsisPackDevice) -> Optional[type]:
         """@brief Generates a new target class from a CmsisPackDevice.
 
@@ -632,6 +647,8 @@ class PackTargets:
 
 def is_pack_target_available(target_name: str, session: Session) -> bool:
     """@brief Test whether a given target type is available."""
+    target = target_name.lower()
+
     # Create targets from provided CMSIS pack.
     if session.options['pack'] is not None:
         target_types = []
@@ -639,10 +656,14 @@ def is_pack_target_available(target_name: str, session: Session) -> bool:
             part = normalise_target_type_name(dev.part_number)
             target_types.append(part)
         PackTargets.process_targets_from_pack(session.options['pack'], collect_target_type)
-        return target_name.lower() in target_types
+        return target in target_types
 
     # Check whether a managed pack contains the target.
-    return any(
-                (target_name.lower() == dev.part_number.lower())
-                for dev in ManagedPacks.get_installed_targets()
-                )
+    if any(dev.part_number.lower() == target for dev in ManagedPacks.get_installed_targets()):
+        return True
+
+    try:
+        TargetIndex().load_device(target_name)
+        return True
+    except TargetIndexError:
+        return False
