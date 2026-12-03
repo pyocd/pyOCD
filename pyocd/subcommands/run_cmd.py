@@ -156,7 +156,7 @@ class RunSubcommand(SubcommandBase):
                     systemview = SystemViewSVDat(session=session, rtt_configs=rtt_config_list,
                                                  systemview_config=systemview_config)
             except Exception as e:
-                LOG.warning("Failed to initialize SystemView support: %s", e)
+                LOG.warning("Failed to initialize SystemView: %s", e)
 
             # Check whether we are using the attach mode
             attached = session.options.get("connect_mode") == 'attach'
@@ -298,7 +298,7 @@ class RunServer(threading.Thread):
             try:
                 rtt_config = RTTConfig(_session=session, _target=self._target, _core=self.core)
             except Exception as error:
-                LOG.error("Failed to read RTT configuration: %s; RTT setup disabled", error, exc_info=self._session.log_tracebacks,
+                LOG.warning("Failed to read RTT configuration: %s; RTT disabled", error, exc_info=self._session.log_tracebacks,
                         extra={'core_number': self.core})
 
         if rtt_config is not None and rtt_config.channels is not None:
@@ -306,7 +306,7 @@ class RunServer(threading.Thread):
                 self._rtt_manager = RTTManager(session=session, core=self.core, rtt_config=rtt_config,
                                                 systemview_config=systemview_config)
             except Exception as error:
-                LOG.error("Failed to initialize RTT/SystemView support: %s; RTT setup disabled", error, exc_info=self._session.log_tracebacks,
+                LOG.warning("Failed to initialize RTT support: %s; RTT disabled", error, exc_info=self._session.log_tracebacks,
                         extra={'core_number': self.core})
 
     def _start_rtt(self) -> None:
@@ -446,12 +446,12 @@ class RunServer(threading.Thread):
             if self._rtt_server is not None:
                 self._rtt_server.stop()
         except Exception as e:
-            LOG.debug("Failed to stop RTT server: %s", e)
+            LOG.warning("Failed to stop RTT server: %s", e, exc_info=self._session.log_tracebacks)
 
         try:
             if self._stdio_handler is not None:
                 self._stdio_handler.shutdown()
         except Exception as e:
-            LOG.debug("Failed to shut down stdio: %s", e)
+            LOG.warning("Failed to shut down stdio: %s", e, exc_info=self._session.log_tracebacks)
 
         LOG.info("Stopped")

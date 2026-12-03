@@ -106,7 +106,7 @@ class StdioServer(StdioBase):
         try:
             return self._server.write(data)
         except Exception as e:
-            self._log.warning("Failed to write to telnet server (port=%d): %s", self._stdio_port, e)
+            self._log.debug("Failed to write to telnet server (port=%d): %s", self._stdio_port, e)
             return 0
 
     def read(self, max_bytes: int) -> bytes:
@@ -114,7 +114,7 @@ class StdioServer(StdioBase):
         try:
             data = self._server.read(max_bytes)
         except Exception as e:
-            self._log.warning("Failed to read from telnet server (port=%d): %s", self._stdio_port, e)
+            self._log.debug("Failed to read from telnet server (port=%d): %s", self._stdio_port, e)
         if data is None:
             return b""
         return bytes(data)
@@ -123,7 +123,7 @@ class StdioServer(StdioBase):
         try:
             self._server.stop()
         except Exception as e:
-            self._log.warning("Failed to stop telnet server (port=%d): %s", self._stdio_port, e)
+            self._log.debug("Failed to stop telnet server (port=%d): %s", self._stdio_port, e)
 
     @property
     def info(self) -> str:
