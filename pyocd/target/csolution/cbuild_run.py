@@ -19,7 +19,6 @@ from __future__ import annotations
 import logging
 import yaml
 import os
-import platform
 
 from pathlib import Path
 from copy import deepcopy
@@ -27,6 +26,7 @@ from dataclasses import dataclass
 from typing import (cast, Optional, Set, Dict, List, Tuple, Any, Literal, TYPE_CHECKING)
 
 from ..pack.flash_algo import PackFlashAlgo
+from ..pack.cmsis_pack import get_cmsis_pack_root
 from ...flash.flash_dsq import FlashDebugSequence
 from .. import (normalise_target_type_name, TARGET)
 from ...coresight.coresight_target import CoreSightTarget
@@ -257,30 +257,14 @@ class CbuildRun:
                 raise CbuildRunError(f"Cannot access .cbuild-run.yml file '{yml_path}': {err.strerror}") from err
 
     def _cmsis_pack_root(self) -> None:
-        """@brief Sets the CMSIS_PACK_ROOT environment variable if not already set.
-
-        Platform dependant default values are defined in:
-        https://open-cmsis-pack.github.io/cmsis-toolbox/installation/#environment-variables
-        """
-        # Check if the CMSIS_PACK_ROOT environment variable is already set.
-        # This variable specifies the root directory for CMSIS packs, which are essential for device support.
+        """@brief Export the default CMSIS-Pack root if the variable is unset."""
         if 'CMSIS_PACK_ROOT' in os.environ:
             return
 
-        # Get the system platform
-        system = platform.system()
-
-        # Set the CMSIS_PACK_ROOT environment variable based on the platform
-        if system == 'Windows':
-            # Windows detected, set the Windows default path
-            cmsis_pack_root = Path(os.path.expandvars("${LOCALAPPDATA}\\Arm\\Packs")).expanduser().resolve()
-        elif system in {'Linux', 'Darwin'}:
-            # Linux or macOS detected, set the Linux/macOS default path
-            # Note: WSL is treated as 'Linux'
-            cmsis_pack_root = Path(os.path.expandvars("${HOME}/.cache/arm/packs")).expanduser().resolve()
-        else:
-            raise CbuildRunError(f"Unsupported platform '{system}' for CMSIS_PACK_ROOT. "
-                                 "Please set the CMSIS_PACK_ROOT environment variable manually.")
+        try:
+            cmsis_pack_root = get_cmsis_pack_root()
+        except ValueError as err:
+            raise CbuildRunError(str(err)) from err
 
         os.environ['CMSIS_PACK_ROOT'] = str(cmsis_pack_root)
         LOG.debug("CMSIS_PACK_ROOT set to: '%s'", os.environ['CMSIS_PACK_ROOT'])

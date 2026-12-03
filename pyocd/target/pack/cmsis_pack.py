@@ -24,6 +24,8 @@ from dataclasses import (dataclass, field)
 from xml.etree.ElementTree import (ElementTree, Element)
 import zipfile
 import logging
+import os
+import platform
 import io
 import errno
 from pathlib import Path
@@ -56,6 +58,12 @@ from ...debug.sequences.sequences import (
 from ...flash.flash_dsq import FlashDebugSequence
 
 LOG = logging.getLogger(__name__)
+
+DEFAULT_CMSIS_PACK_ROOT = {
+    'Windows': '${LOCALAPPDATA}/Arm/Packs',
+    'Darwin': '${HOME}/.cache/arm/packs',
+    'Linux': '${HOME}/.cache/arm/packs',    # Note: WSL is treated as 'Linux'
+}
 
 class MalformedCmsisPackError(exceptions.TargetSupportError):
     """@brief Exception raised for errors parsing a CMSIS-Pack."""
@@ -94,6 +102,31 @@ class ProcessorInfo:
     svd_path: Optional[str] = None
     ## Default reset sequence name.
     default_reset_sequence: str = "ResetSystem"
+
+def get_cmsis_pack_root() -> Path:
+    """@brief Return the CMSIS_PACK_ROOT.
+
+    An explicit CMSIS_PACK_ROOT takes precedence over the CMSIS-Toolbox defaults:
+    https://open-cmsis-pack.github.io/cmsis-toolbox/installation/#default-values
+
+    @exception ValueError The pack root cannot be determined or resolved.
+    """
+    root = os.environ.get('CMSIS_PACK_ROOT')
+    if root is None:
+        system = platform.system()
+        root = DEFAULT_CMSIS_PACK_ROOT.get(system)
+        if root is None:
+            raise ValueError(f"Unsupported platform '{system}' for CMSIS_PACK_ROOT. "
+                             "Please set CMSIS_PACK_ROOT manually.")
+
+    root = os.path.expandvars(root)
+    try:
+        resolved_root = Path(root).expanduser().resolve()
+    except RuntimeError as err:
+        raise ValueError(f"Cannot resolve CMSIS_PACK_ROOT {root!r}: {err}") from err
+    if not root.strip():
+        LOG.warning("CMSIS_PACK_ROOT is empty. Using '%s'.", resolved_root)
+    return resolved_root
 
 def _get_part_number_from_element(element: Element) -> str:
     """@brief Extract the part number from a device or variant XML element."""
