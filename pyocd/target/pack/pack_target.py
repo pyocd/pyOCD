@@ -545,6 +545,46 @@ class PackTargets:
         return CoreSightTarget
 
     @staticmethod
+    def get_installed_targets(
+            name_filter: Optional[str] = None,
+            vendor_filter: Optional[str] = None
+        ) -> Iterable[CmsisPackDevice]:
+        """@brief Enumerate installed pack devices.
+
+        Use listing filters to skip indexed devices before loading their PDSCs.
+        """
+        # The index supplies targets absent from the registry and the managed cache.
+        seen = set(TARGET)
+        for device in ManagedPacks.get_installed_targets():
+            seen.add(normalise_target_type_name(device.part_number))
+            yield device
+
+        try:
+            index = TargetIndex()
+        except TargetIndexError as err:
+            LOG.debug("Cannot read cpackget target index: %s", err)
+            return
+
+        name_filter = name_filter.lower() if name_filter else ''
+        vendor_filter = vendor_filter.casefold() if vendor_filter else ''
+        for entry in index.devices:
+            target = normalise_target_type_name(entry.name)
+            if target in seen:
+                continue
+            if name_filter and name_filter not in entry.name.lower():
+                continue
+            if vendor_filter and vendor_filter not in entry.vendor.partition(':')[0].casefold():
+                continue
+            seen.add(target)
+            try:
+                # The lookup still checks all providers for this target.
+                device = index.load_device(entry.name)
+            except TargetIndexError as err:
+                LOG.debug("Target support unavailable for %s: %s", target, err)
+                continue
+            yield device
+
+    @staticmethod
     def populate_target_from_index(target_name: str) -> None:
         """@brief Register the requested indexed target for the lifetime of this process.
 

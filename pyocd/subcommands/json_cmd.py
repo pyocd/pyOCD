@@ -1,6 +1,6 @@
 # pyOCD debugger
 # Copyright (c) 2021 Chris Reed
-# Copyright (c) 2025 Arm Limited
+# Copyright (c) 2025-2026 Arm Limited
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -102,7 +102,7 @@ class JsonSubcommand(SubcommandBase):
                     if session.options['pack'] is not None:
                         pack_target.PackTargets.populate_targets_from_pack(session.options['pack'])
                     # Create target from provided CbuildRun file.
-                    if self._args.cbuild_run:
+                    if session.cbuild_run and session.cbuild_run.target:
                         session.cbuild_run.populate_target()
 
                 if self._args.probes:
