@@ -104,10 +104,10 @@ class SystemViewSVDat():
                         try:
                             os.remove(f)
                         except OSError:
-                            LOG.error("SystemView: failed to remove temporary empty SystemView file '%s'", f)
+                            LOG.warning("SystemView: Failed to remove temporary empty SystemView file %r", f)
 
         if not collected_files:
-            LOG.debug("SystemView: no temporary SystemView files; skipping SVDat generation")
+            LOG.debug("SystemView: No temporary SystemView files; skipping SVDat generation")
             return False
 
         try:
@@ -142,9 +142,9 @@ class SystemViewSVDat():
                     try:
                         os.remove(f)
                     except OSError:
-                        LOG.error("SystemView: failed to remove SystemView file '%s' after appending", f)
+                        LOG.warning("SystemView: Failed to remove SystemView file %r after appending", f)
         except OSError as e:
-            LOG.error("SystemView: failed to open/write SystemView output file '%s': %s", self._systemview.file, e)
+            LOG.warning("SystemView: failed to open/write SystemView output file '%s': %s", self._systemview.file, e)
             return False
 
         LOG.info("SystemView: SVDat file '%s' generated", self._systemview.file)
