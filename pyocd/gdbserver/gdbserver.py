@@ -711,7 +711,7 @@ class GDBServer(threading.Thread):
                                         error, "none" if _fault_retry_limit is None else "%s s" % _fault_retry_limit)
                                 fault_retry_timeout.start()
                         except Exception as error:
-                            LOG.warning("Failed to read or process target state: %s; shutting down GDB server", error, exc_info=self.session.log_tracebacks)
+                            LOG.error("Failed to read or process target state: %s; shutting down GDB server", error, exc_info=self.session.log_tracebacks)
                             self.shutdown_event.set()
                             return
                     else:
