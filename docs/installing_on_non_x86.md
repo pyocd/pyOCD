@@ -22,7 +22,8 @@ The good news is that cmsis-pack-manager is optional for pyOCD. Although it is l
 dependency in `setup.py` (so the vast majority of users benefit from it), pyOCD can run without it
 with minimal loss of functionality. The `pack` subcommand is disabled, which removes automatic
 CMSIS-Pack download and management. But you can still use CMSIS-Packs manually with the `--pack`
-option, as described in [Target support]({% link _docs/target_support.md %}).
+option or use automatic discovery through the cpackget target index.
+See [Target support]({% link _docs/target_support.md %}).
 
 To install pyOCD on such a system, you need to use the `pip install --no-deps` option. This will
 install the core pyOCD package only, so all additional requirements must be manually installed.
@@ -53,4 +54,3 @@ platforms. So on almost all platforms, USB is not a real problem.
 If you are using an alternative OS, you may have trouble finding a functional USB library. In this
 case, the options would be to port libusb and/or hidapi to your OS, or even to extend pyOCD with
 support for another USB interface package.
-

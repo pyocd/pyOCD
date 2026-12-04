@@ -119,9 +119,8 @@ makes a DFP available.
 The [CMSIS-Pack list](http://www.keil.com/dd2/pack/) web page is the official list of all available
 packs. You can choose to download individual packs.
 
-There are two methods to use a DFP within pyOCD. First, you can let pyOCD fully manage packs for
-you, where all you have to do is tell it the part number(s) for which you wish to install support.
-Alternatively, you can manually download packs and tell pyOCD which pack files to use.
+You can let pyOCD manage packs by specifying the part numbers for which you wish to install support.
+You can also install packs with cpackget or manually download packs and tell pyOCD which files to use.
 
 *Note:* As with any software release, CMSIS-Packs may be buggy and have incorrect or missing
 information about a device. Sometimes memory regions will be missing, attributes of a memory region
@@ -173,6 +172,28 @@ and you can immediately begin using the target support with the other `pyocd` su
 
 To get a list of all installed packs, use the `pack show` subcommand.
 
+
+#### Automatic discovery with cpackget
+
+pyOCD uses the [cpackget target index](https://github.com/Open-CMSIS-Pack/cpackget#installed-target-index)
+at `<CMSIS_PACK_ROOT>/.Targets/index.tidx` when the requested target is still unregistered after
+explicit sources and the managed pack cache have been tried. Target listings include cpackget indexed
+devices and prefer managed packs for duplicate target names. Indexed device and variant names must match
+the spelling in the pack. For `--target`, pyOCD also accepts its normalized alias.
+
+```console
+cpackget find device STM32H757XIHx
+cpackget add device STM32H757XIHx
+pyocd gdbserver --target stm32h757xihx
+```
+
+Use the same `CMSIS_PACK_ROOT` for both tools. When unset, the default is `%LOCALAPPDATA%\Arm\Packs`
+on Windows and `${HOME}/.cache/arm/packs` on Linux and macOS.
+
+If the index is missing or stale, run `cpackget update-target-index`. If the index contains multiple
+copies of the same pack for a device, pyOCD selects the highest version and prefers a registered
+local copy outside the pack root at equal versions. For ambiguous matches, select the pack
+explicitly with `--pack PATH`.
 
 #### Manual pack usage
 
