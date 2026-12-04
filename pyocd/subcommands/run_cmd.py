@@ -399,7 +399,9 @@ class RunServer(threading.Thread):
                         LOG.warning("Failed to poll RTT: %s", error)
                         rtt_poll_error = True
                 except Exception as error:
-                    LOG.warning("Failed to poll RTT: %s", error, exc_info=self._session.log_tracebacks)
+                    if not rtt_poll_error:
+                        LOG.warning("Failed to poll RTT: %s", error, exc_info=self._session.log_tracebacks)
+                        rtt_poll_error = True
                 # Check for EOT after polling RTT.
                 if self._check_eot():
                     break

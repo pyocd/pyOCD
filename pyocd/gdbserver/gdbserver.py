@@ -676,7 +676,9 @@ class GDBServer(threading.Thread):
                                 LOG.warning("Failed to poll RTT: %s", error)
                                 rtt_poll_error = True
                         except Exception as error:
-                            LOG.warning("Failed to poll RTT: %s", error, exc_info=self.session.log_tracebacks)
+                            if not rtt_poll_error:
+                                LOG.warning("Failed to poll RTT: %s", error, exc_info=self.session.log_tracebacks)
+                                rtt_poll_error = True
                     else:
                         # RTT server might be started by a command; increase the poll interval for discovery.
                         rtt_poll_time = now + self._RTT_DISCOVERY_INTERVAL
@@ -709,7 +711,9 @@ class GDBServer(threading.Thread):
                                         error, "none" if _fault_retry_limit is None else "%s s" % _fault_retry_limit)
                                 fault_retry_timeout.start()
                         except Exception as error:
-                            LOG.warning("Failed to read and process target state: %s; continuing service loop", error, exc_info=self.session.log_tracebacks)
+                            LOG.warning("Failed to read or process target state: %s; shutting down GDB server", error, exc_info=self.session.log_tracebacks)
+                            self.shutdown_event.set()
+                            return
                     else:
                         if fault_retry_timeout.is_running:
                             fault_retry_timeout.clear()
@@ -1245,8 +1249,7 @@ class GDBServer(threading.Thread):
                 # that the timeout expires, this loop is exited and an error raised to gdb.
                 if not fault_retry_timeout.is_running:
                     LOG.warning("Failed to read or process target state: %s; retrying (timeout=%s)",
-                            e, "none" if _fault_retry_limit is None else "%s s" % _fault_retry_limit,
-                            exc_info=self.session.log_tracebacks)
+                            e, "none" if _fault_retry_limit is None else "%s s" % _fault_retry_limit)
                     fault_retry_timeout.start()
             except exceptions.Error as e:
                 if not self._is_halted:
@@ -1254,7 +1257,7 @@ class GDBServer(threading.Thread):
                         self._halt_target()
                     except exceptions.Error:
                         pass
-                LOG.warning("Failed to process target execution state: %s", e, exc_info=self.session.log_tracebacks)
+                LOG.warning("Failed to read or process target state: %s", e, exc_info=self.session.log_tracebacks)
                 # This exception was not a transfer error, so reading the target state should be ok.
                 rsp = ('S%02x' % client.target_facade.get_signal_value()).encode()
                 break
