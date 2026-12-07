@@ -16,9 +16,10 @@
 
 import argparse
 import logging
-from typing import List, cast
+from typing import List, Optional, cast
 
 from .base import SubcommandBase
+from ..core import exceptions
 from ..core.session import Session
 from ..core.helpers import ConnectHelper
 from ..core.core_target import CoreTarget
@@ -28,7 +29,7 @@ from ..probe.shared_probe_proxy import SharedDebugProbeProxy
 from ..utility.cmdline import convert_session_options
 
 class _InfoProbeProxy(SharedDebugProbeProxy):
-    """@brief Report probe information before the session creates its board and target."""
+    """@brief Report probe information."""
 
     @staticmethod
     def _format_frequency(frequency: float) -> str:
@@ -39,9 +40,9 @@ class _InfoProbeProxy(SharedDebugProbeProxy):
             return f"{frequency / 1000:g}kHz"
         return f"{frequency:g}Hz"
 
-    def _probe_info(self) -> None:
-        """@brief Display probe and port information before target selection."""
-
+    def open(self) -> None:
+        """@brief Report probe capabilities before target discovery."""
+        super().open()
         print(f"Debug Probe: {self.description} [{self.unique_id}]")
         capabilities = [protocol.name for protocol in (DebugProbe.Protocol.SWD, DebugProbe.Protocol.JTAG)
                         if protocol in self.supported_wire_protocols]
@@ -50,36 +51,39 @@ class _InfoProbeProxy(SharedDebugProbeProxy):
         if capabilities:
             print(f"  Capabilities: {', '.join(capabilities)}")
 
-        assert self.session
-        frequency = self.session.options.get('frequency')
-
-        self.set_clock(frequency)
-        ProbeConnector(cast(DebugProbe, self)).connect()
-
-        protocol = self.wire_protocol
-        if protocol is not None:
-            print(f"Debug Port: {protocol.name} [{self._format_frequency(frequency)}]")
-
-        if self.session.options.get('enable_swv'):
-            swo_frequency = self.session.options.get('swv_clock')
-            print(f"Trace Port: SWO (UART) [{self._format_frequency(swo_frequency)}]")
-        else:
-            print("Trace Port: disabled")
-
-    def create_associated_board(self):
-        # Session options and the user script are loaded before this constructor hook is called.
-        self.open()
-        self._probe_info()
-        return self.probe.create_associated_board()
-
-    def release(self) -> None:
-        """@brief Disconnect and close the probe after session cleanup."""
+    def connect(self, protocol: Optional[DebugProbe.Protocol] = None) -> None:
+        """@brief Report debug and trace port information before target discovery."""
         try:
-            if self.probe.is_open and self.probe.wire_protocol is not None:
-                self.probe.disconnect()
+            super().connect(protocol)
         finally:
-            if self.probe.is_open:
-                self.probe.close()
+            assert self.session
+            frequency = self.session.options.get('frequency')
+            if self.wire_protocol is not None:
+                print(f"Debug Port: {self.wire_protocol.name} [{self._format_frequency(frequency)}]")
+            else:
+                requested_protocol = protocol or DebugProbe.Protocol.DEFAULT
+                print(f"Debug Port: {requested_protocol.name} [{self._format_frequency(frequency)}]")
+
+            if self.session.options.get('enable_swv'):
+                swo_frequency = self.session.options.get('swv_clock')
+                print(f"Trace Port: SWO (UART) [{self._format_frequency(swo_frequency)}]")
+            else:
+                print("Trace Port: disabled")
+
+    def report_probe_only(self) -> None:
+        """@brief Report probe information without a target."""
+        assert self.session
+        try:
+            self.open()
+            self.set_clock(self.session.options.get('frequency'))
+            ProbeConnector(cast(DebugProbe, self)).connect()
+        finally:
+            try:
+                if self.probe.is_open and self.probe.wire_protocol is not None:
+                    self.probe.disconnect()
+            finally:
+                if self.probe.is_open:
+                    self.probe.close()
 
 class InfoSubcommand(SubcommandBase):
     """@brief `pyocd info` subcommand."""
@@ -134,7 +138,6 @@ class InfoSubcommand(SubcommandBase):
 
         probe_proxy = _InfoProbeProxy(probe)
 
-        session = None
         try:
             session = Session(cast(DebugProbe, probe_proxy),
                             project_dir=self._args.project_dir,
@@ -150,23 +153,19 @@ class InfoSubcommand(SubcommandBase):
                             options=convert_session_options(self._args.options),
                             option_defaults=self._modified_option_defaults(),
                             )
+        except exceptions.TargetSupportError:
+            probe_proxy.report_probe_only()
+            raise
 
+        with session:
+            assert session.target
             # Initialising the board performs DP/AP and ROM table discovery,
             # which provides the target and core information reported below.
-            session.open()
-            assert session.target
-
             cores = session.target.cores
             if not cores:
                 print("CPU Core: None discovered")
             else:
                 for core in cores.values():
                     self._print_core_info(core, show_core_number=(len(cores) > 1))
-        finally:
-            try:
-                if session is not None:
-                    session.close()
-            finally:
-                probe_proxy.release()
 
         return 0
