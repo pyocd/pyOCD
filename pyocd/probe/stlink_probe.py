@@ -63,7 +63,7 @@ class StlinkProbe(DebugProbe):
         super().__init__()
         self._link = STLink(device)
         self._is_open = False
-        self._is_connected = False
+        self._frequency = None
         self._nreset_state = False
         self._memory_interfaces = {}
         self._board_id = None
@@ -130,7 +130,8 @@ class StlinkProbe(DebugProbe):
 
     @property
     def wire_protocol(self):
-        return DebugProbe.Protocol.SWD if self._is_connected else None
+        protocol = self._link.protocol
+        return DebugProbe.Protocol[protocol.name] if protocol is not None else None
 
     @property
     def is_open(self):
@@ -184,8 +185,12 @@ class StlinkProbe(DebugProbe):
     #          Target control functions
     # ------------------------------------------- #
     def connect(self, protocol=None):
-        self._link.enter_debug(STLink.Protocol.SWD)
-        self._is_connected = True
+        if protocol in (None, DebugProbe.Protocol.DEFAULT):
+            protocol = DebugProbe.Protocol.SWD
+        link_protocol = STLink.Protocol[protocol.name]
+        if self._frequency is not None:
+            self._set_link_clock(link_protocol, self._frequency)
+        self._link.enter_debug(link_protocol)
 
     def disconnect(self):
         # TODO Close the APs. When this is attempted, we get an undocumented 0x1d error. Doesn't
@@ -193,10 +198,19 @@ class StlinkProbe(DebugProbe):
         self._memory_interfaces = {}
 
         self._link.enter_idle()
-        self._is_connected = False
 
     def set_clock(self, frequency):
-        self._link.set_swd_frequency(frequency)
+        # Session.open() sets the clock before the wire protocol is selected.
+        protocol = self._link.protocol
+        if protocol is not None:
+            self._set_link_clock(protocol, frequency)
+        self._frequency = frequency
+
+    def _set_link_clock(self, protocol: STLink.Protocol, frequency: float) -> None:
+        if protocol is STLink.Protocol.JTAG:
+            self._link.set_jtag_frequency(frequency)
+        else:
+            self._link.set_swd_frequency(frequency)
 
     def reset(self):
         assert self.session
@@ -256,7 +270,7 @@ class StlinkProbe(DebugProbe):
             self.write_ap(addr, v)
 
     def get_memory_interface_for_ap(self, ap_address):
-        assert self._is_connected
+        assert self._link.protocol is not None
         # STLink memory access commands only support an 8-bit APSEL.
         if ap_address.ap_version != APVersion.APv1:
             return None

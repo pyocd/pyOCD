@@ -1,5 +1,5 @@
 # pyOCD debugger
-# Copyright (c) 2018-2020,2025 Arm Limited
+# Copyright (c) 2018-2020,2025-2026 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -240,6 +240,10 @@ class STLink(object):
     @property
     def target_voltage(self):
         return self._target_voltage
+
+    @property
+    def protocol(self):
+        return self._protocol
 
     @property
     def supports_banked_dp(self):
