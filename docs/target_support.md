@@ -164,8 +164,23 @@ If you already know which pack you need, you can install it directly with `cpack
 The cpackget target index is automatically updated when a pack is installed. If necessary, you can update
 the index manually with `cpackget update-target-index`.
 
+##### Migrating from managed packs
 
-#### Managed packs
+Run `pyocd pack show` to list the packs installed via managed pack system. Reinstall the packs you still need with
+`cpackget add Vendor::PackName@version`. You can use `cpackget list` to verify which packs are installed with cpackget.
+
+_Note:_ If support for a target is installed through both pack systems, the managed pack takes precedence.
+
+After verifying that the required packs are installed with cpackget, you can clear the managed pack cache
+using the following command. This removes **all packs installed with `pyocd pack`** while keeping the packs
+installed via cpackget.
+
+    $ pyocd pack clean
+
+After clearing the managed pack cache, run `pyocd list --targets` to confirm that your targets are still listed.
+
+
+#### Managed packs (Deprecated; use cpackget)
 
 The `pyocd` tool's `pack` subcommand provides completely automated management of CMSIS-Packs. It
 allows you to install new device support with a single command line invocation.

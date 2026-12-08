@@ -32,7 +32,7 @@ The `pyocd` command line tool gives you total control over your device with thes
 - `reset`: Hardware or software reset of a device.
 - `info`: Display information about the connected target.
 - `pack`: Manage [CMSIS Device Family Packs](https://open-cmsis-pack.github.io/Open-CMSIS-Pack-Spec/main/html/index.html)
-    that provide additional target device support.
+    that provide additional target device support. (Deprecated; Use `cpackget`)
 - `commander`: Interactive REPL control and inspection of the MCU.
 - `server`: Share a debug probe with a TCP/IP server.
 - `rtt`: Stream Segger RTT IO with _any_ debug probe.

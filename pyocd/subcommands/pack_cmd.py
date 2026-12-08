@@ -270,7 +270,7 @@ class PackSubcommand(PackSubcommandBase):
     """@brief `pyocd pack` subcommand."""
 
     NAMES = ['pack']
-    HELP = "Manage CMSIS-Packs for target support."
+    HELP = "(Deprecated) Manage CMSIS-Packs for target support."
     SUBCOMMANDS = [
         PackCleanSubcommand,
         PackFindSubcommand,
