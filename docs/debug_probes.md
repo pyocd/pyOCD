@@ -19,7 +19,7 @@ these types of debug probes:
 
  Plug-in Name        | Debug Probe Type
 ---------------------|--------------------
-`cmsisdap`           | [CMSIS-DAP](http://www.keil.com/pack/doc/CMSIS/DAP/html/index.html)
+`cmsisdap`           | [CMSIS-DAP](https://arm-software.github.io/CMSIS-DAP/latest/)
 `picoprobe`          | Raspberry Pi [Picoprobe](https://github.com/raspberrypi/picoprobe)
 `jlink`              | [SEGGER](https://segger.com/) [J-Link](https://www.segger.com/products/debug-trace-probes/)
 `stlink`             | [STMicro](https://st.com/) [STLinkV2](https://www.st.com/en/development-tools/st-link-v2.html) and [STLinkV3](https://www.st.com/en/development-tools/stlink-v3set.html)
@@ -130,7 +130,7 @@ This section contains notes on the use of different types of debug probes and th
 
 ### CMSIS-DAP
 
-[CMSIS-DAP](https://arm-software.github.io/CMSIS_5/DAP/html/index.html) is a debug probe protocol designed by Arm and released as open source as part of the CMSIS project.
+[CMSIS-DAP](https://arm-software.github.io/CMSIS-DAP/latest/) is a debug probe protocol designed by Arm and released as open source as part of the CMSIS project.
 There are two major versions of CMSIS-DAP, which use different USB classes:
 
 - v1: USB HID. This version is slower than v2. Still the most commonly seen version, although it is now deprecated by
@@ -277,5 +277,3 @@ use leading zeroes. PyOCD also does not use leading zeroes, as it interfaces wit
     Controls whether the J-Link DLL is allowed to present UI dialog boxes and its control
     panel. Note that dialog boxes will actually still be visible, but the default option
     will be chosen automatically after 5 seconds.
-
-

@@ -116,7 +116,7 @@ not have support built in. This allows pyOCD to support nearly every Cortex-M MC
 also means that pyOCD can immediately support newly released devices as soon as the silicon vendor
 makes a DFP available.
 
-The [CMSIS-Pack list](http://www.keil.com/dd2/pack/) web page is the official list of all available
+The [CMSIS-Pack list](https://www.keil.arm.com/packs/) web page is the official list of all available
 packs. You can choose to download individual packs.
 
 You can let pyOCD manage packs by specifying the part numbers for which you wish to install support.
@@ -199,7 +199,7 @@ explicitly with `--pack PATH`.
 
 If you prefer to manually manage packs, or if the managed pack system cannot access online packs
 from your network, you can download them yourself from the [official CMSIS-Pack
-list](http://www.keil.com/dd2/pack/). The downloaded pack files can be stored wherever you like.
+list](https://www.keil.arm.com/packs/). The downloaded pack files can be stored wherever you like.
 Typically you would group them in a single common directory. Another good option is to place the
 pack file used with a project in a project-relative location.
 
