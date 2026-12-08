@@ -42,7 +42,7 @@ if the target type is "cortex_m".
 
 ### Setting the target type
 
-There are two ways to specify the target type.
+There are different ways to specify the target type.
 
 The first is to pass the `--target` command line argument to the `pyocd` tool and pass the target
 type name. This argument must be passed every time you run `pyocd` with a subcommand that connects
@@ -51,6 +51,10 @@ to the target.
 Another method is to set the `target_override` session option in a `pyocd.yaml` configuration file. The
 [configuration file documentation]({% link _docs/configuration.md %}) describes how to do this for a specific debug
 probe instead of globally.
+
+For CMSIS-Toolbox projects, the target is already specified in the `*.cbuild-run.yml` file,
+so there is no need to specify it manually when using the `--cbuild-run` command line argument.
+See [CMSIS-Toolbox Run and Debug Management](#cmsis-toolbox-run-and-debug-management).
 
 
 ### Target type auto-detection
@@ -130,6 +134,37 @@ site](https://www.github.com/pyocd/pyOCD/issues) to let other users know about t
 should also report the issue to the pack vendor so it can be fixed.
 
 
+#### Pack usage with cpackget
+
+pyOCD uses the [`CMSIS_PACK_ROOT`](https://open-cmsis-pack.github.io/cmsis-toolbox/installation/#cmsis_pack_root)
+environment variable to locate installed device family packs (DFPs). If the variable is unset,
+`%LOCALAPPDATA%\Arm\Packs` is used on Windows and `${HOME}/.cache/arm/packs` is used on Linux and macOS.
+
+Run `pyocd list --targets` to check whether support for your target is installed. The `Source` column shows `pack`
+for targets from CMSIS-Packs and `builtin` for built-in targets. If your target is missing, use `cpackget find device`
+to search for its corresponding pack, then install it using the full device name from the search results.
+You can get `cpackget` as part of [CMSIS-Toolbox](https://open-cmsis-pack.github.io/cmsis-toolbox/installation/)
+or [download it separately](https://github.com/Open-CMSIS-Pack/cpackget#how-to-get-cpackget).
+
+Search for `stm32h757` to see the matching devices and their packs.
+
+    $ cpackget find device stm32h757
+    I: STMicroelectronics::STM32H757AIIx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757BITx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757IITx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757XIHx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757ZIYx [Keil::STM32H7xx_DFP@4.1.3]
+
+Choose a device from the search results and use its full name to install the pack.
+
+    $ cpackget add device stm32h757xihx
+
+If you already know which pack you need, you can install it directly with `cpackget add Vendor::PackName`.
+
+The cpackget target index is automatically updated when a pack is installed. If necessary, you can update
+the index manually with `cpackget update-target-index`.
+
+
 #### Managed packs
 
 The `pyocd` tool's `pack` subcommand provides completely automated management of CMSIS-Packs. It
@@ -152,7 +187,7 @@ can run this command to install support:
 
     $ pyocd pack install stm32l073
 
-This will download the index if required, then download the STM32L0xx_DFP pack. The
+This will download the index if required, then download the STM32L0xx_DFP pack.
 
 As another example, to find which pack(s) support the NXP MK26F family, you could run:
 
@@ -172,28 +207,6 @@ and you can immediately begin using the target support with the other `pyocd` su
 
 To get a list of all installed packs, use the `pack show` subcommand.
 
-
-#### Automatic discovery with cpackget
-
-pyOCD uses the [cpackget target index](https://github.com/Open-CMSIS-Pack/cpackget#installed-target-index)
-at `<CMSIS_PACK_ROOT>/.Targets/index.tidx` when the requested target is still unregistered after
-explicit sources and the managed pack cache have been tried. Target listings include cpackget indexed
-devices and prefer managed packs for duplicate target names. Indexed device and variant names must match
-the spelling in the pack. For `--target`, pyOCD also accepts its normalized alias.
-
-```console
-cpackget find device STM32H757XIHx
-cpackget add device STM32H757XIHx
-pyocd gdbserver --target stm32h757xihx
-```
-
-Use the same `CMSIS_PACK_ROOT` for both tools. When unset, the default is `%LOCALAPPDATA%\Arm\Packs`
-on Windows and `${HOME}/.cache/arm/packs` on Linux and macOS.
-
-If the index is missing or stale, run `cpackget update-target-index`. If the index contains multiple
-copies of the same pack for a device, pyOCD selects the highest version and prefers a registered
-local copy outside the pack root at equal versions. For ambiguous matches, select the pack
-explicitly with `--pack PATH`.
 
 #### Manual pack usage
 
@@ -222,7 +235,7 @@ pack:
   - /Users/admin/CMSIS-Packs/NXP.MKV58F24_DFP.11.0.0.pack
 ```
 
-To see the targets provided by a .pack file, run `pyocd list --targets` and pass the approprate
+To see the targets provided by a .pack file, run `pyocd list --targets` and pass the appropriate
 `--pack` option or use a config file, as described above.
 
 _Note:_ .pack files are simply zip archives with a different extension. To examine the contents of
@@ -231,6 +244,7 @@ a pack, change the extension to .zip and extract.
 _Note:_ PyOCD can work with expanded packs just like zipped .pack files. Pass the path to the root directory
 of the pack using the `--pack` argument, as above. This is very useful for cases such as development or
 debugging of a pack, or for working with other CMSIS-Pack managers that store packs in decompressed form.
+
 
 #### CMSIS-Toolbox Run and Debug Management
 
