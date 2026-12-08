@@ -189,7 +189,7 @@ class ProbeConnector:
     def _connect_probe(self, protocol: DebugProbe.Protocol) -> None:
         # Debug log with the selected protocol.
         if protocol is not DebugProbe.Protocol.DEFAULT:
-            LOG.debug("Using %s wire protocol", protocol.name)
+            LOG.debug("Requesting %s wire protocol", protocol.name)
 
         # Connect using the selected protocol.
         self._probe.connect(protocol)
