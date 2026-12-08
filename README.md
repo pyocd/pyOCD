@@ -20,7 +20,7 @@ API to facilitate custom target control. A common use for the Python API is to r
 tests.
 
 Support for more than 70 popular MCUs is built-in. In addition, through the use of CMSIS Device
-Family Packs, [nearly every Cortex-M device](https://www.keil.com/dd2/pack/) on the market is supported.
+Family Packs, [nearly every Cortex-M device](https://www.keil.arm.com/packs/) on the market is supported.
 
 The `pyocd` command line tool gives you total control over your device with these subcommands:
 
@@ -134,7 +134,7 @@ Thanks for helping keep pyOCD aligned with the evolving CMSIS ecosystem!
 - A recent version of [libusb](https://libusb.info/).
 - Microcontroller with an Arm Cortex-M CPU
 - Supported debug probe
-    - [CMSIS-DAP](https://arm-software.github.io/CMSIS_5/DAP/html/index.html) v1 (HID) or v2 (WinUSB), including:
+    - [CMSIS-DAP](https://arm-software.github.io/CMSIS-DAP/latest/) v1 (HID) or v2 (WinUSB), including:
         - Atmel EDBG/nEDBG
         - Atmel-ICE
         - Cypress KitProg3 or MiniProg4
