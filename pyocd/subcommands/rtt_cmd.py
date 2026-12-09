@@ -42,7 +42,7 @@ class RTTSubcommand(SubcommandBase):
     """@brief `pyocd rtt` subcommand."""
 
     NAMES = ["rtt"]
-    HELP = "SEGGER RTT Viewer/Logger."
+    HELP = "(Deprecated) SEGGER RTT Viewer/Logger."
 
     @classmethod
     def get_args(cls) -> List[argparse.ArgumentParser]:
