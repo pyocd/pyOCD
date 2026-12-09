@@ -567,21 +567,8 @@ rtt:
         file-out:  # [optional] Output file path (only for 'file' mode; default: &lt;target&gt;_core&lt;X&gt;_ch&lt;Y&gt;.out")
         file-in:   # [optional] Input file path (only for 'file' mode;  default: &lt;target&gt;_core&lt;X&gt;_ch&lt;Y&gt;.in")
 </pre>
-<p>Example:</p>
-<ul>
-<li>Command line:<br/>
-<tt>-O rtt="[{control-block: {address: 0x20000000, size: 0x00020000}, channel: [{number: 0, mode: stdio}, {number: 1, mode: systemview}]}]"</tt></li>
-<li>Config file:<br/>
-<pre>rtt:
-  - control-block:
-      address: 0x20000000
-      size: 0x00020000
-    channel:
-      - number: 0
-        mode: stdio
-      - number: 1
-        mode: systemview
-</pre></li></ul></td></tr>
+</td>
+</tr>
 
 <tr><td>systemview_file</td>
 <td>str</td>
