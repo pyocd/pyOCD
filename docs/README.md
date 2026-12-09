@@ -21,6 +21,7 @@
 - [Debugging multicore devices](multicore_debug.md)
 - [Semihosting](semihosting.md)
 - [SWO/SWV](swo_swv.md)
+- [SEGGER RTT and SystemView](segger_rtt_sv.md)
 - [Target family usage notes](target_notes.md)
 
 ### Reference
