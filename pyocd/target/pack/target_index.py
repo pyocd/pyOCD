@@ -49,16 +49,16 @@ class TargetIndexPack:
     def version_key(self) -> Tuple:
         """@brief Semantic-version precedence, ignoring build metadata."""
         release, separator, prerelease = self.version.partition(':')[0].partition('+')[0].partition('-')
-        if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,2}', release):
-            raise TargetIndexError(f"Invalid provider version {self.version!r} for {self.pack_id}")
         try:
+            if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,2}', release):
+                raise ValueError("expected one to three numeric release components")
             # cpackget allows leading zeros and omitted minor or patch components.
             numbers = (*map(int, release.split('.')), 0, 0)[:3]
             parts = prerelease.split('.') if separator else []
             # Numeric prerelease identifiers sort before text identifiers.
             prerelease_key = tuple((0, int(part)) if part.isdecimal() else (1, part) for part in parts)
         except ValueError as err:
-            raise TargetIndexError(f"Invalid provider version {self.version!r} for {self.pack_id}") from err
+            raise TargetIndexError(f"Invalid pack version {self.version!r} for {self.pack_id}") from err
         return numbers, not separator, prerelease_key
 
     @cached_property
@@ -91,8 +91,8 @@ class TargetIndexPack:
             if '\0' in str(result) or not result.is_absolute():
                 raise ValueError("file URL does not identify an absolute path on this platform")
             return result
-        except (ValueError, OSError) as err:
-            raise TargetIndexError(f"Invalid provider URL {self.url!r} for {self.pack_id}: {err}") from err
+        except ValueError as err:
+            raise TargetIndexError(f"Invalid pack URL for {self.pack_id}: {err}") from err
 
     @cached_property
     def resolved_pack_path(self) -> Path:
@@ -180,7 +180,7 @@ class TargetIndex:
         try:
             local = [dev for dev in latest if not dev.provider.resolved_pack_path.is_relative_to(self._pack_root)]
         except (OSError, RuntimeError) as err:
-            raise TargetIndexError(f"Cannot resolve provider paths in '{self._path}': {err}") from err
+            raise TargetIndexError(f"Cannot resolve pack paths in '{self._path}': {err}") from err
         return local or latest
 
     def load_device(self, name: str) -> CmsisPackDevice:
@@ -192,7 +192,7 @@ class TargetIndex:
         """
         matches = self._devices_by_name.get(normalise_target_type_name(name))
         if not matches:
-            raise TargetIndexError(f"Target {name!r} is not listed in target index '{self._path}'")
+            raise TargetIndexError("Not listed in target index")
 
         if len(matches) > 1:
             identities = {(dev.vendor, dev.name,
@@ -202,16 +202,14 @@ class TargetIndex:
             if len(matches) > 1:
                 candidates = '; '.join(
                     f"{dev.vendor}::{dev.name} [{dev.provider.pack_id}] ({dev.provider.url})" for dev in matches)
-                raise TargetIndexError(
-                    f"Target {name!r} is ambiguous in target index '{self._path}': {candidates}. "
-                    "Select a provider explicitly with --pack PATH.")
+                raise TargetIndexError(f"More than one candidate: {candidates}. Select a pack explicitly with --pack PATH.")
 
         entry = matches[0]
         identity = (entry.vendor.partition(':')[0], entry.name)
         devices = entry.provider.devices_by_identity.get(identity, [])
         if len(devices) != 1:
             raise TargetIndexError(
-                f"Indexed PDSC in '{entry.provider.pack_path}' must contain exactly one device "
+                f"PDSC in '{entry.provider.pack_path}' must contain exactly one device "
                 f"{entry.vendor}::{entry.name}; found {len(devices)}")
         return devices[0]
 
@@ -231,21 +229,18 @@ class TargetIndex:
         version = root.get('schemaVersion', '').strip()
         if version != self.SUPPORTED_SCHEMA_VERSION:
             raise TargetIndexError(
-                f"Unsupported target-index schema version {version!r} in '{self._path}'; "
-                f"supported version is {self.SUPPORTED_SCHEMA_VERSION}")
+                f"Unsupported schema version {version!r}; supported version is {self.SUPPORTED_SCHEMA_VERSION}")
 
         return self._required_element(root, 'devices')
 
     def _required_attribute(self, element: ElementTree.Element, name: str) -> str:
         value = element.get(name, '').strip()
         if not value:
-            raise TargetIndexError(
-                f"Target index '{self._path}': '{element.tag}' requires a non-empty '{name}' attribute")
+            raise TargetIndexError(f"Target index '{self._path}': '{element.tag}' requires a non-empty '{name}' attribute")
         return value
 
     def _required_element(self, parent: ElementTree.Element, tag: str) -> ElementTree.Element:
         elements = parent.findall(tag)
         if len(elements) != 1:
-            raise TargetIndexError(
-                f"Target index '{self._path}': '{parent.tag}' requires exactly one '{tag}' element")
+            raise TargetIndexError(f"Target index '{self._path}': '{parent.tag}' requires exactly one '{tag}' element")
         return elements[0]

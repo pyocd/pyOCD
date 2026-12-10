@@ -594,7 +594,7 @@ class PackTargets:
         try:
             device = TargetIndex().load_device(target_name)
         except TargetIndexError as err:
-            LOG.warning("Cannot resolve target %r from cpackget target index: %s", target_name, err)
+            LOG.debug("Cannot resolve %r from cpackget target index: %s", target_name, err)
             return
         PackTargets.populate_device(device)
 
