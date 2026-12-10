@@ -77,6 +77,8 @@ class _InfoProbeProxy(SharedDebugProbeProxy):
             self.open()
             self.set_clock(self.session.options.get('frequency'))
             ProbeConnector(cast(DebugProbe, self)).connect()
+        except exceptions.Error:
+            pass
         finally:
             try:
                 if self.probe.is_open and self.probe.wire_protocol is not None:
