@@ -6,7 +6,7 @@
 
 ### News
 
-The v0.46 release adds enhanced trace support, GDB Server operation without a connected client, and the new pyocd `info` subcommand.
+The v0.47 release adds support for CMSIS-Pack management using `cpackget`, enabling target support based on the installed target index.
 
 See the [wiki news page](https://github.com/pyocd/pyOCD/wiki/News) for all recent news.
 
