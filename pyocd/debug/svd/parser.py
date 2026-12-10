@@ -105,6 +105,9 @@ class SVDParser(object):
         elif msb is not None:
             bit_offset = lsb
             bit_width = 1 + (msb - lsb)
+        if bit_width is not None and bit_width <= 0:
+            raise ValueError("Invalid bit range for SVD field %r: msb is below lsb"
+                    % _get_text(field_node, 'name'))
 
         return SVDField(
             name=_get_text(field_node, 'name'),

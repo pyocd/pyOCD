@@ -1589,6 +1589,12 @@ class GDBServer(threading.Thread):
 
         TRACE_MEM.debug("Command: Write memory (addr=0x%08x, len=%d)", addr, length)
 
+        # The packet's data must contain exactly the requested number of bytes.
+        if len(data) != length:
+            LOG.debug("Command: Write memory (addr=0x%08x, len=%d): packet contained %d bytes",
+                    addr, length, len(data))
+            return self.create_rsp_packet(b'E01')
+
         try:
             if length > 0:
                 self.target_context.write_memory_block8(addr, data)
