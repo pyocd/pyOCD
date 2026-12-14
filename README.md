@@ -6,7 +6,7 @@
 
 ### News
 
-The v0.46 release adds enhanced trace support, GDB Server operation without a connected client, and the new pyocd `info` subcommand.
+The v0.47 release adds support for CMSIS-Pack management using `cpackget`, enabling target support based on the installed target index.
 
 See the [wiki news page](https://github.com/pyocd/pyOCD/wiki/News) for all recent news.
 
@@ -20,7 +20,7 @@ API to facilitate custom target control. A common use for the Python API is to r
 tests.
 
 Support for more than 70 popular MCUs is built-in. In addition, through the use of CMSIS Device
-Family Packs, [nearly every Cortex-M device](https://www.keil.com/dd2/pack/) on the market is supported.
+Family Packs, [nearly every Cortex-M device](https://www.keil.arm.com/packs/) on the market is supported.
 
 The `pyocd` command line tool gives you total control over your device with these subcommands:
 
@@ -28,14 +28,14 @@ The `pyocd` command line tool gives you total control over your device with thes
     [several GUI debugger options](https://pyocd.io/docs/gdb_setup).
 - `load`: Program files of various formats into flash or RAM.
 - `erase`: Erase part or all of an MCU's flash memory.
-- `run`: Load and run the target.
+- `run`: Run target application with support for semihosting, RTT, and trace capture.
 - `reset`: Hardware or software reset of a device.
 - `info`: Display information about the connected target.
 - `pack`: Manage [CMSIS Device Family Packs](https://open-cmsis-pack.github.io/Open-CMSIS-Pack-Spec/main/html/index.html)
-    that provide additional target device support.
+    that provide additional target device support. (Deprecated; Use `cpackget`)
 - `commander`: Interactive REPL control and inspection of the MCU.
 - `server`: Share a debug probe with a TCP/IP server.
-- `rtt`: Stream Segger RTT IO with _any_ debug probe.
+- `rtt`: Stream Segger RTT IO with _any_ debug probe. (Deprecated; Use `run`)
 - `list`: Show connected devices.
 
 The API and tools provide these features:
@@ -134,7 +134,7 @@ Thanks for helping keep pyOCD aligned with the evolving CMSIS ecosystem!
 - A recent version of [libusb](https://libusb.info/).
 - Microcontroller with an Arm Cortex-M CPU
 - Supported debug probe
-    - [CMSIS-DAP](https://arm-software.github.io/CMSIS_5/DAP/html/index.html) v1 (HID) or v2 (WinUSB), including:
+    - [CMSIS-DAP](https://arm-software.github.io/CMSIS-DAP/latest/) v1 (HID) or v2 (WinUSB), including:
         - Atmel EDBG/nEDBG
         - Atmel-ICE
         - Cypress KitProg3 or MiniProg4

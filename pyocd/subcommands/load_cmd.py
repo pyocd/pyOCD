@@ -106,7 +106,22 @@ class LoadSubcommand(SubcommandBase):
         if session is None:
             LOG.error("No target device available")
             return 1
+
+        # Check if quiet initialization should be applied
+        quiet_init = (not any((self._args.verbose, self._args.quiet, self._args.log_level))
+                      and session.options.get('logging') is None
+                      and session.cbuild_run is not None)
+        # Apply quiet initialization
+        if quiet_init:
+            logging.getLogger().setLevel(logging.ERROR)
+            logging.getLogger(type(session.cbuild_run).__module__).setLevel(logging.WARNING)
+
         with session:
+            # Restore default log level after quiet initialization
+            if quiet_init:
+                logging.getLogger(type(session.cbuild_run).__module__).setLevel(logging.NOTSET)
+                logging.getLogger().setLevel(self.DEFAULT_LOG_LEVEL)
+
             programmer = FileProgrammer(session,
                             chip_erase=self._args.erase,
                             trust_crc=self._args.trust_crc)

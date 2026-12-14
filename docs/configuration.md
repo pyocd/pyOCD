@@ -18,10 +18,11 @@ The priorities of the different session option sources, from highest to lowest:
 
 1. Dedicated command-line arguments.
 2. `-O` command-line arguments.
-3. Probe-specific options from a config file.
-4. Global options from a config file.
-5. Changes to an option's default value. Used only in rare cases for certain subcommands.
-6. The option's default value.
+3. `cbuild-run` configuration options.
+4. Probe-specific options from a config file.
+5. Global options from a config file.
+6. Changes to an option's default value. Used only in rare cases for certain subcommands.
+7. The option's default value.
 
 <div class="alert alert-info">
 <p>
