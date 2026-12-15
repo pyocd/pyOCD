@@ -3,6 +3,7 @@
 # Copyright (c) 2022 Chris Reed
 # Copyright (c) 2026 Aamir Abdul Azeez
 # Copyright (c) 2026 Andrew Jessop
+# Copyright (c) 2026 Ying-Chun Lee
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,7 +19,7 @@
 # limitations under the License.
 
 import argparse
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from pyocd.utility.compatibility import to_bytes_safe
@@ -33,6 +34,7 @@ from pyocd.__main__ import PyOCDTool
 from pyocd.core.target import Target
 from pyocd.target import normalise_target_type_name
 from pyocd.subcommands.commander_cmd import CommanderSubcommand
+from pyocd.subcommands.load_cmd import LoadSubcommand
 
 
 class TestCommanderSubcommand:
@@ -66,6 +68,44 @@ class TestConnectMode:
         for mode in ("halt", "pre-reset", "under-reset", "attach"):
             assert parser.parse_args([command, "--connect", mode]).connect_mode == mode
             assert parser.parse_args([command, "-M", mode]).connect_mode == mode
+
+
+class TestLoadSubcommand:
+    @pytest.fixture
+    def load(self, monkeypatch, tmp_path):
+        """Run the load subcommand with --cbuild-run against a mocked session and programmer."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "out").mkdir()
+        for name in ("out/app.hex", "boot.hex", "data.bin"):
+            (tmp_path / name).write_bytes(b"")
+        session = MagicMock()
+        session.options.get.return_value = "off"
+        session.target.get_output.return_value = {
+            str((tmp_path / "out/app.hex").resolve()): ("hex", 0x1000, None),
+            }
+        programmer = Mock()
+        monkeypatch.setattr("pyocd.subcommands.load_cmd.ConnectHelper.session_with_chosen_probe",
+                            Mock(return_value=session))
+        monkeypatch.setattr("pyocd.subcommands.load_cmd.FileProgrammer", Mock(return_value=programmer))
+
+        def run(*files):
+            args = PyOCDTool().build_parser().parse_args(["load", "--cbuild-run", "app.cbuild-run.yml", *files])
+            assert LoadSubcommand(args).invoke() == 0
+            return [(call.args[0], call.kwargs["file_format"], call.kwargs["base_address"])
+                    for call in programmer.add_file.call_args_list]
+        return run
+
+    def test_cbuild_run_output(self, load, tmp_path):
+        assert load() == [(str((tmp_path / "out/app.hex").resolve()), "hex", 0x1000)]
+
+    def test_cbuild_run_output_relative_path(self, load, tmp_path):
+        assert load("out/app.hex") == [(str((tmp_path / "out/app.hex").resolve()), "hex", 0x1000)]
+
+    def test_file_not_in_cbuild_run_output(self, load, tmp_path):
+        assert load("boot.hex", "data.bin@0x8000") == [
+            (str((tmp_path / "boot.hex").resolve()), None, None),
+            (str((tmp_path / "data.bin").resolve()), None, 0x8000),
+            ]
 
 
 class TestSplitCommandLine(object):
