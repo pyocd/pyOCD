@@ -3,6 +3,7 @@
 # Copyright (c) 2021 mentha
 # Copyright (c) 2021-2023 Chris Reed
 # Copyright (c) 2025 Lars Häring
+# Copyright (c) 2026 Benjamin Cabé
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -94,6 +95,20 @@ class PyUSBv2(Interface):
     def is_bulk(self):
         """@brief Whether the interface uses CMSIS-DAP v2 bulk endpoints."""
         return True
+
+    def set_packet_size(self, size):
+        """@brief Set the DAP packet size, limited to one USB packet at full speed.
+
+        Some probes report the packet size they use at high speed even when attached at full speed,
+        then handle each USB packet of up to 64 bytes as a separate command. A longer command would
+        be split into several commands, and the responses would no longer match the requests.
+        """
+        if (self.dev is not None) and (self.dev.speed == usb.util.SPEED_FULL) \
+                and (size > self.ep_out.wMaxPacketSize):
+            LOG.debug("Probe %s is attached at full speed, limiting DAP packet size from %d to %d bytes",
+                    self.serial_number, size, self.ep_out.wMaxPacketSize)
+            size = self.ep_out.wMaxPacketSize
+        super().set_packet_size(size)
 
     def open(self):
         assert self.closed is True
