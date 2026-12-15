@@ -119,7 +119,7 @@ The table below shows how the legacy `rtt` command-line options map to the new `
     pyOCD `run` subcommand
 
     ```sh
-    pyocd run -t <target> -O stdio_mode=console -O 'rtt=[{control-block:{auto-detect:true},channel:[{number:0,mode:stdio}]}]'
+    pyocd run -t <target> -O stdio_mode=console -O 'rtt=[{control-block: {auto-detect: true}, channel: [{number: 0, mode: stdio}]}]'
     ```
 
 2. File logging: Control-block at address `0x20000100`, channel 0 output saved to file `out.bin`
@@ -133,5 +133,5 @@ The table below shows how the legacy `rtt` command-line options map to the new `
     pyOCD `run` subcommand
 
     ```sh
-    pyocd run -t <target> -O 'rtt=[{control-block:{address:0x20000100},channel:[{number:0,mode:file,file-out:out.bin}]}]'
+    pyocd run -t <target> -O 'rtt=[{control-block: {address: 0x20000100}, channel: [{number: 0, mode: file, file-out: out.bin}]}]'
     ```
