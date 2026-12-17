@@ -3,6 +3,7 @@
 # Copyright (c) 2022 NXP
 # Copyright (c) 2022-2023 Chris Reed
 # Copyright (c) 2023 Hardy Griech
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -651,10 +652,12 @@ class SemihostAgent:
             return -1
 
         ptr, length = self._get_args(args, 2)
-        cmdline_write_length = min(length - 1, len(cmdline)) # Ensure room for null byte.
-        cmdline_bytes = cmdline.encode()[:cmdline_write_length] + b'\x00'
-        self.context.write_memory_block8(ptr, cmdline_bytes)
-        self.context.write32(args + 4, cmdline_write_length - 1) # TODO resume assumption about pointer size!
+        if length == 0:
+            return -1
+
+        cmdline_bytes = cmdline.encode()[:length - 1] # Ensure room for null byte.
+        self.context.write_memory_block8(ptr, cmdline_bytes + b'\x00')
+        self.context.write32(args + 4, len(cmdline_bytes)) # TODO resume assumption about pointer size!
         return 0
 
     def handle_sys_heapinfo(self, args: int) -> int:
