@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2020-2021 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Umut Karacelebi
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -204,8 +205,8 @@ class TCPClientProbe(DebugProbe):
         return result
 
     _PROPERTY_CONVERTERS = {
-            'capabilities':                 lambda value: [DebugProbe.Capability[v] for v in value],
-            'supported_wire_protocols':     lambda value: [DebugProbe.Protocol[v] for v in value],
+            'capabilities':                 lambda value: [DebugProbe.Capability[v] for v in value or []],
+            'supported_wire_protocols':     lambda value: [DebugProbe.Protocol[v] for v in value or []],
             'wire_protocol':                lambda value: DebugProbe.Protocol[value] if (value is not None) else None,
         }
 
