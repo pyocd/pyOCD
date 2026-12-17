@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2017-2019,2026 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Adafruit Industries
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -174,16 +175,18 @@ class SWOParser:
             elif (hdr & 0x3) == 0:
                 c = (hdr >> 7) & 0x1
                 d = (hdr >> 4) & 0b111
-                # Local timestamp.
-                if (hdr & 0xf) == 0 and d not in (0x0, 0x7):
+                # Local timestamp: format 1 is 11xx0000; format 2 is 0ddd0000 (d=1..6).
+                if ((hdr & 0xcf) == 0xc0 or ((hdr & 0x8f) == 0 and 1 <= d <= 6)):
                     ts = 0
                     tc = 0
                     # Local timestamp packet format 1.
                     if c == 1:
                         tc = (hdr >> 4) & 0x3
+                        shift = 0
                         while c == 1:
                             byte = yield
-                            ts = (ts << 7) | (byte & 0x7f)
+                            ts |= (byte & 0x7f) << shift
+                            shift += 7
                             c = (byte >> 7) & 0x1
                     # Local timestamp packet format 2.
                     else:
