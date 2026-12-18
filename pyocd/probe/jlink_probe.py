@@ -4,6 +4,7 @@
 # Copyright (c) 2023 Marian Muller Rebeyrol
 # Copyright (c) 2026 Christophe Dufaza
 # Copyright (c) 2026 Aditya Nikam
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -262,8 +263,12 @@ class JLinkProbe(DebugProbe):
             # Connect if a device name was supplied.
             device_name = self.session.options.get('jlink.device')
             if device_name is not None:
-                # pylink defaults to automatic speed selection, overriding the session clock.
-                self._link.connect(device_name, speed=int(self.session.options.get('frequency')) // 1000)
+                if self.session.options.is_set('frequency'):
+                    # Convert the session frequency from Hz to kHz for J-Link.
+                    frequency_khz = int(self.session.options.get('frequency')) // 1000
+                    self._link.connect(device_name, frequency_khz)
+                else:
+                    self._link.connect(device_name)
 
             self._link.coresight_configure()
             self._protocol = protocol
