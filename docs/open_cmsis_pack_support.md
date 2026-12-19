@@ -30,6 +30,21 @@ DFPs can specify whether a flash algorithm is default, that is, whether it shoul
 
 A Device Family Pack contains a [description](https://open-cmsis-pack.github.io/Open-CMSIS-Pack-Spec/main/html/debug_description.html) of the device's debug architecture. In pyOCD, this is used primarily to support debug access sequences. For its own use, pyOCD automatically discovers the device's debug architecture via the Arm CoreSight discovery process (e.g., reading ROM tables) since this is usually more reliable and also works for devices without debug descriptions.
 
+### Processor names
+
+The effective processor `Dcore` declaration is preserved separately from its `Pname` instance
+identifier and exposed as `core.product_name`. Family, subfamily, device, and variant attributes
+are inherited and overridden using the normal pack parsing rules. The name comes only from
+the DFP bound to the session's selected target. It is associated with the discovered core by
+its AP address, including the DP index. If multiple processor declarations share that AP and
+cannot be uniquely associated, the product name is left unset rather than guessed.
+
+`core.product_name_source` records the selected pack path, device or variant, and pack identifier
+with its declared version when available. `core.name` remains the CPUID-based compatibility name;
+`Pname`, `core.node_name`, and the keys used for memory, flash, and debug sequence routing are
+not rewritten from product metadata. See the [CPU naming API]({% link _docs/python_api.md %}#cpu-type-and-product-names)
+for alias matching and STAR-MC3 / Cortex-M42 compatibility.
+
 ### Reset types
 
 The debug description can set a target's default reset type and disable certain reset types.

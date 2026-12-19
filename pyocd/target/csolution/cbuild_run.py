@@ -32,6 +32,7 @@ from .. import (normalise_target_type_name, TARGET)
 from ...coresight.coresight_target import CoreSightTarget
 from ...coresight.ap import (APAddressBase, APv1Address, APv2Address)
 from ...core import exceptions
+from ...core.core_target import CoreProductNameSource
 from ...core.target import Target
 from ...core.memory_map import (MemoryMap, MemoryType, MEMORY_TYPE_CLASS_MAP)
 from ...coresight.cortex_m import CortexM
@@ -74,6 +75,8 @@ class ProcessorInfo:
     svd_path: Optional[str] = None
     ## Default reset sequence name.
     default_reset_sequence: str = "ResetSystem"
+    ## Generated processor type from system-resources, not the debug topology pname.
+    dcore: Optional[str] = None
 
 
 class CbuildRunTargetMethods:
@@ -166,6 +169,12 @@ class CbuildRunTargetMethods:
         proc = _self._cbuild_device.processors_ap_map.get(cast(CortexM, core).ap.address)
         if proc is not None:
             core.node_name = proc.name
+            matches = [p for p in _self._cbuild_device.processors_map.values()
+                        if p.ap_address == cast(CortexM, core).ap.address]
+            if len(matches) == 1:
+                source = CoreProductNameSource('cbuild-run', _self._cbuild_device._cbuild_run_path,
+                        _self._cbuild_device.part_number, _self._cbuild_device._data.get('device-pack'))
+                core.set_product_name(matches[0].dcore, source)
             CoreSightTarget.add_core(_self, core)
         else:
             LOG.info("Skipping core not described in debug topology")
@@ -1140,8 +1149,30 @@ class CbuildRun:
                     break
             return svd_path
 
+        topology_processors = self.debug_topology.get('processors', [])
+        accessport_apids = [ap.get('apid', 0)
+                    for dp in self.debug_topology.get('debugports', [])
+                    for ap in dp.get('accessports', [])]
+
+        def get_dcore(pname: Optional[str] = None) -> Optional[str]:
+            # Match the capability declaration by Pname, never by list order or branding.
+            processors = self.system_resources.get('processors') or []
+            if not isinstance(processors, list) or any(not isinstance(p, dict) for p in processors):
+                return None
+            if pname is not None and sum(p.get('pname') == pname for p in topology_processors) > 1:
+                return None
+            matches = [p for p in processors if pname is not None and p.get('pname') == pname]
+            if not matches and len(processors) == 1 and len(topology_processors) <= 1:
+                # Pname/topology may be omitted for a single-processor device.
+                if not topology_processors or processors[0].get('pname') is None:
+                    matches = processors
+            if len(matches) != 1:
+                return None
+            dcore = matches[0].get('core')
+            return dcore if isinstance(dcore, str) and dcore.strip() else None
+
         _processors = {}
-        for processor in self.debug_topology.get('processors', []):
+        for processor in topology_processors:
             apid = processor.get('apid')
             pname = processor.get('pname', 'Unknown')
             reset_sequence = processor.get('reset-sequence', 'ResetSystem')
@@ -1165,10 +1196,14 @@ class CbuildRun:
                 self._apids[apid] = ap_address
                 if apid in _processors:
                     pname, reset_sequence = _processors[apid]
+                    # Duplicate processor or accessport IDs do not identify a unique mapping.
+                    unique_processor = ((sum(p.get('apid') == apid for p in topology_processors) == 1)
+                                        and (accessport_apids.count(apid) == 1))
                     self._processors_map[pname] = ProcessorInfo(name=pname,
                                                                 ap_address=ap_address,
                                                                 svd_path=get_svd_path(pname),
-                                                                default_reset_sequence=reset_sequence)
+                                                                default_reset_sequence=reset_sequence,
+                                                                dcore=get_dcore(pname) if unique_processor else None)
         if not self._valid_dps:
             # Use default __dp of 0.
             self._valid_dps.append(0)
@@ -1177,7 +1212,8 @@ class CbuildRun:
             # Add dummy processor.
             self._processors_map['Unknown'] = ProcessorInfo(name='Unknown',
                                                             ap_address=APv1Address(0),
-                                                            svd_path=get_svd_path())
+                                                            svd_path=get_svd_path(),
+                                                            dcore=get_dcore() if not topology_processors else None)
 
 
 @dataclass(frozen=True)
