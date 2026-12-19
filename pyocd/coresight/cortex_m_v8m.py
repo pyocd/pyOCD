@@ -18,7 +18,7 @@
 import logging
 
 from .cortex_m import CortexM
-from .core_ids import (CORE_TYPE_NAME, CoreArchitecture, CortexMExtension)
+from .core_ids import (CORE_TYPE_NAME, CORE_TYPE_NAME_ALIASES, CoreArchitecture, CortexMExtension)
 from ..core.target import Target
 from .cortex_m_core_registers import CoreRegisterGroups
 
@@ -193,6 +193,8 @@ class CortexM_v8M(CortexM):
                 self._extensions.append(CortexMExtension.PMU)
 
         self._core_name = CORE_TYPE_NAME.get((implementer, self.core_type), f"Unknown (CPUID={cpuid:#010x})")
+        self._core_name_aliases = CORE_TYPE_NAME_ALIASES.get(
+            (implementer, self.core_type), frozenset((self._core_name,)))
 
     def _check_for_fpu(self):
         """@brief Determine if a core has an FPU.

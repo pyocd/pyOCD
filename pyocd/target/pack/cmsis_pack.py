@@ -102,6 +102,8 @@ class ProcessorInfo:
     svd_path: Optional[str] = None
     ## Default reset sequence name.
     default_reset_sequence: str = "ResetSystem"
+    ## Effective Dcore, separate from the processor instance name. Appended for positional compatibility.
+    dcore: Optional[str] = None
 
 def get_cmsis_pack_root() -> Path:
     """@brief Return the CMSIS_PACK_ROOT.
@@ -285,6 +287,18 @@ class CmsisPackDescription:
         @return Contents of the required <name> element, or None if missing.
         """
         return self._pdsc.findtext('name')
+
+    @property
+    def pack_id(self) -> Optional[str]:
+        """@brief Vendor::Pack@version from this PDSC, with version omitted if unavailable."""
+        vendor = self._pdsc.findtext('vendor')
+        name = self.pack_name
+        if not vendor or not name:
+            return None
+        release = self._pdsc.find('releases/release')
+        version = release.attrib.get('version') if release is not None else None
+        identifier = f"{vendor}::{name}"
+        return f"{identifier}@{version}" if version else identifier
 
     @property
     def pack(self) -> CmsisPack:
@@ -1437,7 +1451,9 @@ class CmsisPackDevice:
                     continue
 
                 # Add the processor, with temp AP and base address.
-                self._processors_map[pname] = ProcessorInfo(name=pname, total_units=punits)
+                dcore = proc.attrib.get('Dcore')
+                self._processors_map[pname] = ProcessorInfo(name=pname, total_units=punits,
+                                                            dcore=dcore if dcore and dcore.strip() else None)
 
             except MalformedCmsisPackError as err:
                 LOG.warning("%s", err)

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import logging
 from time import sleep
-from typing import (Any, Callable, List, Optional, Set, Tuple, overload, Sequence, TYPE_CHECKING, Union, cast)
+from typing import (Any, Callable, FrozenSet, List, Optional, Set, Tuple, overload, Sequence, TYPE_CHECKING, Union, cast)
 from typing_extensions import Literal
 
 from ..core.target import Target
@@ -30,7 +30,7 @@ from ..utility import (cmdline, timeout)
 from .component import (CoreSightComponent, CoreSightCoreComponent)
 from .fpb import FPB
 from .dwt import DWT
-from .core_ids import (CORE_TYPE_NAME, CoreArchitecture, CortexMExtension)
+from .core_ids import (CORE_TYPE_NAME, CORE_TYPE_NAME_ALIASES, CoreArchitecture, CortexMExtension)
 from .cortex_m_core_registers import (
     CortexMCoreRegisterInfo,
     CoreRegisterGroups,
@@ -270,6 +270,7 @@ class CortexM(CoreTarget, CoreSightCoreComponent): # lgtm[py/multiple-calls-to-i
         self.has_cache: bool = False
         self._core_number: int = core_num
         self._core_name: str = "Unknown"
+        self._core_name_aliases: FrozenSet[str] = frozenset()
         self._run_token: int = 0
         self._target_context: Optional[DebugContext] = None
         self._elf = None
@@ -316,8 +317,12 @@ class CortexM(CoreTarget, CoreSightCoreComponent): # lgtm[py/multiple-calls-to-i
 
     @property
     def name(self) -> str:
-        """@brief CPU type name."""
+        """@brief Compatibility CPU type name derived from CPUID."""
         return self._core_name
+
+    @property
+    def name_aliases(self) -> FrozenSet[str]:
+        return self._core_name_aliases or super().name_aliases
 
     @property
     def core_number(self) -> int:
@@ -510,6 +515,8 @@ class CortexM(CoreTarget, CoreSightCoreComponent): # lgtm[py/multiple-calls-to-i
             self._arch_version = (6, 0)
 
         self._core_name = CORE_TYPE_NAME.get((implementer, self.core_type), f"Unknown (CPUID={cpuid:#010x})")
+        self._core_name_aliases = CORE_TYPE_NAME_ALIASES.get(
+            (implementer, self.core_type), frozenset((self._core_name,)))
 
     def _check_for_fpu(self) -> None:
         """@brief Determine if a core has an FPU.
