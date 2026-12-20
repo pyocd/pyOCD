@@ -16,7 +16,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import io
 import threading
 import logging
 import importlib_resources
@@ -36,7 +35,11 @@ class SVDFile(object):
             zip_ref = importlib_resources.files("pyocd").joinpath(BUILTIN_SVD_DATA_PATH)
             with zip_ref.open('rb') as zip_stream:
                 with zipfile.ZipFile(zip_stream, 'r') as archive:
-                    return cls(io.BytesIO(archive.read(svd_name)))
+                    # Check for missing members now, but defer decompression to load().
+                    archive.getinfo(svd_name)
+            svd = cls(svd_name)
+            svd._builtin_path = zip_ref
+            return svd
         except (KeyError, FileNotFoundError, zipfile.BadZipFile) as err:
             from ...core.session import Session
             LOG.warning("unable to open builtin SVD file: %s", err, exc_info=Session.get_current().log_tracebacks)
@@ -45,9 +48,20 @@ class SVDFile(object):
     def __init__(self, filename=None):
         self.filename = filename
         self.device = None
+        self._builtin_path = None
 
     def load(self):
-        self.device = SVDParser.for_xml_file(self.filename).get_device()
+        if self._builtin_path is None:
+            parser = SVDParser.for_xml_file(self.filename)
+        else:
+            try:
+                with self._builtin_path.open('rb') as stream, zipfile.ZipFile(stream) as archive:
+                    with archive.open(self.filename) as member:
+                        parser = SVDParser.for_xml_file(member)
+            except (KeyError, zipfile.BadZipFile) as err:
+                # SVDLoader handles I/O failures if the archive changed since lookup.
+                raise OSError(str(err)) from err
+        self.device = parser.get_device()
 
 class SVDLoader(threading.Thread):
     """@brief Thread to read an SVD file in the background."""

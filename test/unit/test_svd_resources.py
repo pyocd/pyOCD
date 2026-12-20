@@ -16,7 +16,7 @@
 
 import io
 import zipfile
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -32,32 +32,39 @@ def resource(monkeypatch):
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w') as z:
         z.writestr('device.svd', XML)
-    stream = io.BytesIO(archive.getvalue())
+    streams = [io.BytesIO(archive.getvalue()) for _ in range(2)]
     reference = Mock()
-    reference.joinpath.return_value.open.return_value = stream
+    reference.joinpath.return_value.open.side_effect = streams
     monkeypatch.setattr(loader.importlib_resources, 'files', lambda package: reference)
-    return stream
+    return streams
 
 
 def test_builtin_closes_archive_before_deferred_load(resource):
-    svd = loader.SVDFile.from_builtin('device.svd')
-    assert resource.closed
+    with patch.object(zipfile.ZipExtFile, 'read', side_effect=AssertionError('early read')):
+        svd = loader.SVDFile.from_builtin('device.svd')
+    assert resource[0].closed
     svd.load()
+    assert resource[1].closed
     assert svd.device.name == 'Example'
+
+
+def test_archive_error_during_load(resource):
+    svd = loader.SVDFile.from_builtin('device.svd')
+    resource[1].truncate(0)
+    with pytest.raises(OSError):
+        svd.load()
+    assert resource[1].closed
 
 
 def test_missing_member_closes_archive(resource):
     assert loader.SVDFile.from_builtin('absent.svd') is None
-    assert resource.closed
+    assert resource[0].closed
 
 
 def test_invalid_archive_closes_stream(resource):
-    resource.seek(0)
-    resource.truncate()
-    resource.write(b'not a zip archive')
-    resource.seek(0)
+    resource[0].truncate(0)
     assert loader.SVDFile.from_builtin('device.svd') is None
-    assert resource.closed
+    assert resource[0].closed
 
 
 def test_caller_owned_stream_remains_open():
