@@ -2,6 +2,7 @@
 # Copyright (c) 2015,2018-2019,2026 Arm Limited
 # Copyright (c) 2022 Chris Reed
 # Copyright (c) 2026 Aamir Abdul Azeez
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -55,9 +56,9 @@ class TestConnectMode:
             parser.parse_args([command, "--connect", mode])
         assert error.value.code == 2
         diagnostic = capsys.readouterr().err
-        assert "invalid choice" in diagnostic
         assert mode in diagnostic
-        assert "under-reset" in diagnostic
+        for allowed in ("halt", "pre-reset", "under-reset", "attach"):
+            assert allowed in diagnostic
 
     def test_supported_modes_and_default(self, command):
         parser = PyOCDTool().build_parser()
