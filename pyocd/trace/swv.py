@@ -2,6 +2,7 @@
 # Copyright (c) 2019-2020,2026 Arm Limited
 # Copyright (c) 2020 Patrick Huesmann
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -78,7 +79,13 @@ class SWVEventSink(TraceEventSink):
         else:
             return
 
-        self._console.write(data)
+        try:
+            self._console.write(data)
+        except (OSError, ValueError):
+            # A closed console must not interrupt decoding or raw capture.
+            if self._console.closed:
+                self._console = None
+            LOG.debug("Failed to write SWV output", exc_info=True)
 
 class SWVReader(threading.Thread):
     """@brief Sets up SWV and processes data in a background thread."""
@@ -228,26 +235,29 @@ class SWVReader(threading.Thread):
             pass
         self._session.probe.swo_start(self._swo_clock)
 
-        next_flush = monotonic() + 1.0
-        while not self._shutdown_event.is_set():
-            data = self._session.probe.swo_read()
-            if data:
-                if self._raw_output is not None:
+        try:
+            while not self._shutdown_event.is_set():
+                data = self._session.probe.swo_read()
+                if data and self._raw_output is not None:
                     self._raw_output.write(data)
                 try:
-                    self._parser.parse(data)
+                    if data:
+                        self._parser.parse(data)
+                    # Poll even on idle reads if firmware omits timestamps.
+                    self._parser.flush_if_due(monotonic(), timeout=1.0)
                 except Exception:
-                    pass
-            # Firmware may omit timestamp packets entirely. Flush even while the probe is idle
-            # so short printf messages are not held indefinitely.
-            now = monotonic()
-            if now >= next_flush:
-                self._parser.flush()
-                next_flush = now + 1.0
-            sleep(0.001)
+                    # A failed decoder may be exhausted or have partially delivered a batch.
+                    # Start fresh on the next read and keep the raw stream running.
+                    LOG.debug("SWV decoding failed", exc_info=True)
+                    self._parser.reset()
+                sleep(0.001)
 
-        self._parser.flush()
-        self._session.probe.swo_stop()
+            try:
+                self._parser.flush()
+            except (OSError, ValueError):
+                LOG.debug("Failed to flush SWV output", exc_info=True)
+        finally:
+            self._session.probe.swo_stop()
 
     def _reset_handler(self, notification: "Notification") -> None:
         """@brief Reconfigure SWV components after target trace support has restarted."""

@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2017-2019,2026 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -45,6 +46,7 @@ class SWOParser:
         self._bytes_parsed = 0
         self._itm_page = 0
         self._timestamp = 0
+        self._pending_since: Optional[float] = None
         self._pending_events: List[events.TraceEvent] = []
         self._pending_data_trace = None
 
@@ -76,6 +78,14 @@ class SWOParser:
             self._parser.send(value)
             self._bytes_parsed += 1
 
+    def flush_if_due(self, now: float, timeout: float) -> None:
+        """@brief Limit how long the oldest event waits for a timestamp, using monotonic seconds."""
+        if self._pending_since is None:
+            if self._pending_events or self._pending_data_trace is not None:
+                self._pending_since = now
+        elif now - self._pending_since >= timeout:
+            self.flush()
+
     def flush(self) -> None:
         """@brief Emit buffered events using their last known target timestamps.
 
@@ -89,6 +99,8 @@ class SWOParser:
 
     def _flush_events(self) -> None:
         """@brief Send all pending events to event sink."""
+        # A single parse() can end one batch and start another.
+        self._pending_since = None
         if self._sink is not None:
             for event in self._pending_events:
                 self._sink.receive(event)
