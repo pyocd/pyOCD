@@ -27,6 +27,18 @@ from pyocd.probe.aggregator import DebugProbeAggregator
 from pyocd.probe.pydapaccess import dap_access_cmsis_dap as dap
 
 
+def test_relative_project_env_reads_config_once(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('PYOCD_PROJECT_DIR', 'work')
+    monkeypatch.setattr(Session, '_current_session', None)
+    project = tmp_path / 'work'
+    (project / 'work').mkdir(parents=True)
+    (project / 'pyocd.yaml').write_text('frequency: 123456\n')
+    (project / 'work' / 'pyocd.yaml').write_text('frequency: 654321\n')
+
+    assert Session(None).options.get('frequency') == 123456
+
+
 @pytest.mark.parametrize('command', [['reset'], ['load', 'firmware.bin']])
 @pytest.mark.parametrize('configured, override, expected', [
     (False, 'true', 'v1'), (True, 'false', 'v2'), (True, None, 'v1'), (False, None, 'v2')])

@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2018-2020,2025-2026 Arm Limited
 # Copyright (c) 2021-2023 Chris Reed
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -205,7 +206,7 @@ class Session(Notifier):
 
         # Init project directory.
         if self.options.get('project_dir') is None:
-            self._project_dir: str = os.environ.get('PYOCD_PROJECT_DIR') or os.getcwd()
+            self._project_dir: str = os.path.abspath(os.environ.get('PYOCD_PROJECT_DIR') or os.getcwd())
         else:
             self._project_dir: str = os.path.abspath(os.path.expanduser(self.options.get('project_dir')))
         LOG.debug("Project directory: %s", self.project_dir)
