@@ -563,7 +563,11 @@ class CmsisPackDescription:
                     self._inherit_attributes(connection, common)
                     connections[name] = connection
 
-        return list(connections.values()) or ([common] if common is not None else [])
+        # Keep defaults last so they can fill a gap after named connections are mapped.
+        result = list(connections.values())
+        if common is not None:
+            result.append(common)
+        return result
 
     def _extract_sequences(self) -> List[Element]:
         """@brief Extract debug sequence elements.
@@ -1434,12 +1438,17 @@ class CmsisPackDevice:
 
         for debug in self._info.debugs:
             try:
-                # Get the Pname attribute. If there isn't one, just use the first (there should only be
-                # one) processor's name.
-                if 'Pname' in debug.attrib:
-                    pname = debug.attrib['Pname']
-                else:
-                    pname = list(self._processors_map.keys())[0]
+                pname = debug.get('Pname')
+                fallback = pname is None and len(self._info.debugs) > 1
+                if fallback:
+                    # Only one remaining processor can be assigned to a default AP.
+                    named = {d.get('Pname') for d in self._info.debugs}
+                    remaining = self._processors_map.keys() - named
+                    if len(remaining) != 1:
+                        continue
+                    pname = remaining.pop()
+                elif pname is None:
+                    pname = next(iter(self._processors_map))
 
                 if pname not in self._processors_map:
                     raise MalformedCmsisPackError(
@@ -1469,6 +1478,10 @@ class CmsisPackDevice:
                 # Otherwise define a default AP #0.
                 else:
                     ap_address = APv1Address(0)
+
+                # A default must never displace a named processor on the same AP.
+                if fallback and any(p.ap_address == ap_address for p in self._processors_map.values()):
+                    continue
 
                 # Update address info for this processor.
                 try:

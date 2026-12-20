@@ -94,3 +94,19 @@ def test_sibling_devices_do_not_inherit_each_others_overrides():
     assert first.processors_map['CORE0'].svd_path == 'first.svd'
     assert second.processors_map['CORE0'].svd_path == 'family.svd'
     assert second.processors_map['CORE0'].ap_address == APv1Address(2)
+
+
+@pytest.mark.parametrize('named', [0, 1])
+def test_family_debug_applies_to_processor_without_override(named):
+    device = parse_device(f'<debug Pname="CORE{named}" __ap="1"/>',
+                          '<debug svd="shared.svd" __ap="0"/>')[0]
+    for i in range(2):
+        proc = device.processors_map[f'CORE{i}']
+        assert proc.svd_path == 'shared.svd'
+        assert device.processors_ap_map[APv1Address(1 if i == named else 0)] is proc
+
+
+def test_default_ap_does_not_replace_explicit_connection():
+    device = parse_device('<debug Pname="CORE0" __ap="0"/>',
+                          '<debug svd="common.svd"/>')[0]
+    assert device.processors_ap_map[APv1Address(0)] is device.processors_map['CORE0']
