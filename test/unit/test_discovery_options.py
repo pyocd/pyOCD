@@ -15,11 +15,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
 from pyocd.__main__ import PyOCDTool
+from pyocd.core.helpers import ConnectHelper
 from pyocd.core.session import Session
 from pyocd.probe.aggregator import DebugProbeAggregator
 from pyocd.probe.pydapaccess import dap_access_cmsis_dap as dap
@@ -59,3 +61,35 @@ def test_cli_options_apply_before_interface_selection(monkeypatch, tmp_path, com
         status = exc.code
     assert status == 1
     assert observed == [v1 if expected == 'v1' else v2]
+
+
+@pytest.mark.parametrize('outcome', ['selected', 'cancelled', 'error'])
+def test_discovery_preserves_relative_project(monkeypatch, tmp_path, outcome):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Session, '_current_session', None)
+    monkeypatch.setattr(Session, '_options_session', None)
+    project = tmp_path / 'work'
+    (project / 'work').mkdir(parents=True)
+    (project / 'pyocd.yaml').write_text('frequency: 123456\nprobes:\n  fixture:\n    frequency: 222222\n')
+    (project / 'work' / 'pyocd.yaml').write_text('frequency: 654321\n')
+    probe = Mock(unique_id='fixture')
+
+    def choose(**kwargs):
+        assert Session.get_current().options.get('frequency') == 123456
+        if outcome == 'error':
+            raise RuntimeError('selection failed')
+        return probe if outcome == 'selected' else None
+
+    monkeypatch.setattr(ConnectHelper, 'choose_probe', choose)
+    if outcome == 'error':
+        with pytest.raises(RuntimeError, match='selection failed'):
+            ConnectHelper.session_with_chosen_probe(project_dir='work', auto_open=False)
+    else:
+        session = ConnectHelper.session_with_chosen_probe(project_dir='work', auto_open=False)
+        if outcome == 'selected':
+            assert session is probe.session
+            assert session.options.get('frequency') == 222222
+        else:
+            assert session is None
+    assert Path.cwd() == (project if outcome == 'selected' else tmp_path)
+    probe.open.assert_not_called()

@@ -17,6 +17,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 from time import sleep
 import colorama
 import prettytable
@@ -261,9 +262,13 @@ class ConnectHelper:
 
         @return Either None or a Session instance.
         """
-        # Probe discovery can depend on session options, before a probe is selected.
-        # Keep this options-only session alive until the probe's session is created.
-        _ = Session(None, options=options, **kwargs)
+        # Keep the options-only session alive for discovery. Session changes the
+        # working directory, so restore it before resolving relative paths again.
+        cwd = os.getcwd()
+        try:
+            _ = Session(None, options=options, **kwargs)
+        finally:
+            os.chdir(cwd)
 
         # Choose a probe.
         probe = ConnectHelper.choose_probe(
