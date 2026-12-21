@@ -7,13 +7,13 @@ cases you do not need to add a builtin target anymore, and can use pyOCD's suppo
 Device Family Packs.
 
 For background information, review the [architecture overview]({% link _docs/architecture.md %}) document first. The
-[CMSIS Pack documentation](https://arm-software.github.io/CMSIS_5/Pack/html/index.html) may also be helpful.
+[CMSIS Pack documentation](https://open-cmsis-pack.github.io/Open-CMSIS-Pack-Spec/main/html/index.html) may also be helpful.
 
 
 ### Device Family Pack intro
 
 The instructions below assume you have a CMSIS Device Family Pack (DFP) available for your target. See the
-[list of all publicly available Packs](https://www.keil.com/dd2/pack/) to find and download the DFP for your
+[list of all publicly available Packs](https://www.keil.arm.com/packs/) to find and download the DFP for your
 target.
 
 A DFP is simply a zip file with a .pack extension. To extract the contents you can change the extension to
@@ -38,7 +38,7 @@ such as the memory map for the target devices described by the DFP.
 
 2. Set the `VENDOR` class attribute on the `CoreSightTarget` subclass. The vendor name must be one
     of the standard values defined by the
-    [`DeviceVendorEnum`](http://arm-software.github.io/CMSIS_5/Pack/html/pdsc_family_pg.html#DeviceVendorEnum)
+    [`DeviceVendorEnum`](https://open-cmsis-pack.github.io/Open-CMSIS-Pack-Spec/main/html/pdsc_family_pg.html#DeviceVendorEnum)
     type for CMSIS Packs. (If the vendor is not listed, please contact Arm.)
 
 3. You may optionally add `PART_NUMBER` and/or `PART_FAMILIES` class attributes to your target class. T

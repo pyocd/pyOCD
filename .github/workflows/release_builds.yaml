@@ -89,3 +89,25 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
           retention-days: 7
+
+  release_artifacts:
+    name: Attach archives to GitHub release
+    if: github.event_name == 'release'
+    needs: build_artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform archives
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: '!pyocd-distribution-*'
+          merge-multiple: true
+          skip-decompress: true
+
+      - name: Upload archives to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" artifacts/pyocd-* --repo "$GITHUB_REPOSITORY" --clobber

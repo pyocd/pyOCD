@@ -42,7 +42,7 @@ if the target type is "cortex_m".
 
 ### Setting the target type
 
-There are two ways to specify the target type.
+There are different ways to specify the target type.
 
 The first is to pass the `--target` command line argument to the `pyocd` tool and pass the target
 type name. This argument must be passed every time you run `pyocd` with a subcommand that connects
@@ -51,6 +51,10 @@ to the target.
 Another method is to set the `target_override` session option in a `pyocd.yaml` configuration file. The
 [configuration file documentation]({% link _docs/configuration.md %}) describes how to do this for a specific debug
 probe instead of globally.
+
+For CMSIS-Toolbox projects, the target is already specified in the `*.cbuild-run.yml` file,
+so there is no need to specify it manually when using the `--cbuild-run` command line argument.
+See [CMSIS-Toolbox Run and Debug Management](#cmsis-toolbox-run-and-debug-management).
 
 
 ### Target type auto-detection
@@ -116,12 +120,11 @@ not have support built in. This allows pyOCD to support nearly every Cortex-M MC
 also means that pyOCD can immediately support newly released devices as soon as the silicon vendor
 makes a DFP available.
 
-The [CMSIS-Pack list](http://www.keil.com/dd2/pack/) web page is the official list of all available
+The [CMSIS-Pack list](https://www.keil.arm.com/packs/) web page is the official list of all available
 packs. You can choose to download individual packs.
 
-There are two methods to use a DFP within pyOCD. First, you can let pyOCD fully manage packs for
-you, where all you have to do is tell it the part number(s) for which you wish to install support.
-Alternatively, you can manually download packs and tell pyOCD which pack files to use.
+You can let pyOCD manage packs by specifying the part numbers for which you wish to install support.
+You can also install packs with cpackget or manually download packs and tell pyOCD which files to use.
 
 *Note:* As with any software release, CMSIS-Packs may be buggy and have incorrect or missing
 information about a device. Sometimes memory regions will be missing, attributes of a memory region
@@ -131,7 +134,53 @@ site](https://www.github.com/pyocd/pyOCD/issues) to let other users know about t
 should also report the issue to the pack vendor so it can be fixed.
 
 
-#### Managed packs
+#### Pack usage with cpackget
+
+pyOCD uses the [`CMSIS_PACK_ROOT`](https://open-cmsis-pack.github.io/cmsis-toolbox/installation/#cmsis_pack_root)
+environment variable to locate installed device family packs (DFPs). If the variable is unset,
+`%LOCALAPPDATA%\Arm\Packs` is used on Windows and `${HOME}/.cache/arm/packs` is used on Linux and macOS.
+
+Run `pyocd list --targets` to check whether support for your target is installed. The `Source` column shows `pack`
+for targets from CMSIS-Packs and `builtin` for built-in targets. If your target is missing, use `cpackget find device`
+to search for its corresponding pack, then install it using the full device name from the search results.
+You can get `cpackget` as part of [CMSIS-Toolbox](https://open-cmsis-pack.github.io/cmsis-toolbox/installation/)
+or [download it separately](https://github.com/Open-CMSIS-Pack/cpackget#how-to-get-cpackget).
+
+Search for `stm32h757` to see the matching devices and their packs.
+
+    $ cpackget find device stm32h757
+    I: STMicroelectronics::STM32H757AIIx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757BITx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757IITx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757XIHx [Keil::STM32H7xx_DFP@4.1.3]
+    I: STMicroelectronics::STM32H757ZIYx [Keil::STM32H7xx_DFP@4.1.3]
+
+Choose a device from the search results and use its full name to install the pack.
+
+    $ cpackget add device stm32h757xihx
+
+If you already know which pack you need, you can install it directly with `cpackget add Vendor::PackName`.
+
+The cpackget target index is automatically updated when a pack is installed. If necessary, you can update
+the index manually with `cpackget update-target-index`.
+
+##### Migrating from managed packs
+
+Run `pyocd pack show` to list the packs installed via managed pack system. Reinstall the packs you still need with
+`cpackget add Vendor::PackName@version`. You can use `cpackget list` to verify which packs are installed with cpackget.
+
+_Note:_ If support for a target is installed through both pack systems, the managed pack takes precedence.
+
+After verifying that the required packs are installed with cpackget, you can clear the managed pack cache
+using the following command. This removes **all packs installed with `pyocd pack`** while keeping the packs
+installed via cpackget.
+
+    $ pyocd pack clean
+
+After clearing the managed pack cache, run `pyocd list --targets` to confirm that your targets are still listed.
+
+
+#### Managed packs (Deprecated; use cpackget)
 
 The `pyocd` tool's `pack` subcommand provides completely automated management of CMSIS-Packs. It
 allows you to install new device support with a single command line invocation.
@@ -153,7 +202,7 @@ can run this command to install support:
 
     $ pyocd pack install stm32l073
 
-This will download the index if required, then download the STM32L0xx_DFP pack. The
+This will download the index if required, then download the STM32L0xx_DFP pack.
 
 As another example, to find which pack(s) support the NXP MK26F family, you could run:
 
@@ -178,7 +227,7 @@ To get a list of all installed packs, use the `pack show` subcommand.
 
 If you prefer to manually manage packs, or if the managed pack system cannot access online packs
 from your network, you can download them yourself from the [official CMSIS-Pack
-list](http://www.keil.com/dd2/pack/). The downloaded pack files can be stored wherever you like.
+list](https://www.keil.arm.com/packs/). The downloaded pack files can be stored wherever you like.
 Typically you would group them in a single common directory. Another good option is to place the
 pack file used with a project in a project-relative location.
 
@@ -201,7 +250,7 @@ pack:
   - /Users/admin/CMSIS-Packs/NXP.MKV58F24_DFP.11.0.0.pack
 ```
 
-To see the targets provided by a .pack file, run `pyocd list --targets` and pass the approprate
+To see the targets provided by a .pack file, run `pyocd list --targets` and pass the appropriate
 `--pack` option or use a config file, as described above.
 
 _Note:_ .pack files are simply zip archives with a different extension. To examine the contents of
@@ -210,6 +259,7 @@ a pack, change the extension to .zip and extract.
 _Note:_ PyOCD can work with expanded packs just like zipped .pack files. Pass the path to the root directory
 of the pack using the `--pack` argument, as above. This is very useful for cases such as development or
 debugging of a pack, or for working with other CMSIS-Pack managers that store packs in decompressed form.
+
 
 #### CMSIS-Toolbox Run and Debug Management
 

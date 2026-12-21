@@ -1,5 +1,5 @@
 # pyOCD debugger
-# Copyright (c) 2018-2019 Arm Limited
+# Copyright (c) 2018-2019,2026 Arm Limited
 # Copyright (c) 2021 Chris Reed
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -74,7 +74,7 @@ class Commands:
 
     # Parameters for JTAG_ENTER2.
     JTAG_ENTER_SWD = 0xa3
-    JTAG_ENTER_JTAG_NO_CORE_RESET = 0xa3
+    JTAG_ENTER_JTAG_NO_CORE_RESET = 0xa4
 
     # Parameters for JTAG_DRIVE_NRST.
     JTAG_DRIVE_NRST_LOW = 0x00

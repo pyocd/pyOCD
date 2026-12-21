@@ -671,6 +671,26 @@ title: Built-in targets
     <td>MAX32670</td>
     </tr>
 
+    <tr><td><code>mimx95_cm33</code></td>
+    <td>NXP</td>
+    <td>MIMX95_CM33</td>
+    </tr>
+
+    <tr><td><code>mimx95_cm33_mx25um</code></td>
+    <td>NXP</td>
+    <td>MIMX95_CM33_MX25UM</td>
+    </tr>
+
+    <tr><td><code>mimx95_cm7</code></td>
+    <td>NXP</td>
+    <td>MIMX95_CM7</td>
+    </tr>
+
+    <tr><td><code>mimx95_cm7_mx25um</code></td>
+    <td>NXP</td>
+    <td>MIMX95_CM7_MX25UM</td>
+    </tr>
+
     <tr><td><code>mimxrt1010</code></td>
     <td>NXP</td>
     <td>MIMXRT1011xxxxx</td>
