@@ -2,7 +2,7 @@
 # Copyright (c) 2015,2018-2019,2026 Arm Limited
 # Copyright (c) 2022 Chris Reed
 # Copyright (c) 2026 Aamir Abdul Azeez
-# Copyright (c) 2026 Solarboaters
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");

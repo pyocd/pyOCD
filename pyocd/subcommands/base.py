@@ -1,7 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2021-2023 Chris Reed
 # Copyright (c) 2025 Arm Limited
-# Copyright (c) 2026 Solarboaters
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
