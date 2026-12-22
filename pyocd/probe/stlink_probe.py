@@ -91,14 +91,17 @@ class StlinkProbe(DebugProbe):
                     for info in detector.list_mbeds():
                         usb_id = info['target_id_usb_id']
 
-                        # Some STLink probes provide an MSD volume, but not the mbed.htm file.
-                        # We can live without the board ID, so just ignore any error.
-                        try:
-                            this_board_id = info['target_id_mbed_htm'][0:4]
-                        except KeyError:
+                        # Some STLink probes provide an MSD volume, but not the mbed.htm file, or the
+                        # file is present but its TargetID cannot be parsed. In the second case the
+                        # detector stores None under the key instead of omitting it. We can live
+                        # without the board ID, so treat both cases as "no board ID available".
+                        htm_target_id = info.get('target_id_mbed_htm')
+                        if htm_target_id is None:
                             # No board ID is available for this board.
                             StlinkProbe._mbed_board_id_cache[usb_id] = None
                         else:
+                            this_board_id = htm_target_id[0:4]
+
                             # Populate the cache with the ID.
                             StlinkProbe._mbed_board_id_cache[usb_id] = this_board_id
 
