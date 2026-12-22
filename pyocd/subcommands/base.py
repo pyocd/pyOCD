@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2021-2023 Chris Reed
 # Copyright (c) 2025 Arm Limited
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -168,8 +169,8 @@ class SubcommandBase:
         else:
             pt.header = True
         pt.border = True
-        pt.hrules = getattr(prettytable, "HRuleStyle", prettytable).HEADER
-        pt.vrules = getattr(prettytable, "VRuleStyle", prettytable).NONE
+        pt.hrules = prettytable.HRuleStyle.HEADER
+        pt.vrules = prettytable.VRuleStyle.NONE
         return pt
 
     def _modified_option_defaults(self) -> Dict[str, Any]:
