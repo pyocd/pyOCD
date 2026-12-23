@@ -2,6 +2,7 @@
 # pyOCD debugger
 # Copyright (c) 2018-2019,2025 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -282,8 +283,8 @@ class ConnectHelper:
         pt.align = 'l'
         pt.header = True
         pt.border = True
-        pt.hrules = prettytable.HEADER
-        pt.vrules = prettytable.NONE
+        pt.hrules = prettytable.HRuleStyle.HEADER
+        pt.vrules = prettytable.VRuleStyle.NONE
 
         for index, probe in enumerate(probes):
             try:

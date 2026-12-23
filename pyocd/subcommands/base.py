@@ -170,8 +170,8 @@ class SubcommandBase:
         else:
             pt.header = True
         pt.border = True
-        pt.hrules = prettytable.HEADER
-        pt.vrules = prettytable.NONE
+        pt.hrules = prettytable.HRuleStyle.HEADER
+        pt.vrules = prettytable.VRuleStyle.NONE
         return pt
 
     def _modified_option_defaults(self) -> Dict[str, Any]:
