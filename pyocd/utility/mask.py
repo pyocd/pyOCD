@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2015-2019 Arm Limited
 # Copyright (c) 2022 Chris Reed
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -75,7 +76,7 @@ def bfx(value: int, msb: int, lsb: int) -> int:
 
 def bfxw(value: int, lsb: int, width: int) -> int:
     """@brief Extract a value from a bitfield given the LSb and width."""
-    mask = bitmask((lsb + width, lsb))
+    mask = bitmask((lsb + width - 1, lsb))
     return (value & mask) >> lsb
 
 def bfi(value: int, msb: int, lsb: int, field: int) -> int:

@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2021-2023 Chris Reed
 # Copyright (c) 2025 Arm Limited
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -93,6 +94,7 @@ class SubcommandBase:
         CONNECT_GROUP.add_argument("-W", "--no-wait", action="store_true",
             help="Do not wait for a probe to be connected if none are available.")
         CONNECT_GROUP.add_argument("-M", "--connect", dest="connect_mode", metavar="MODE",
+            choices=("halt", "pre-reset", "under-reset", "attach"),
             help="Select connect mode from one of (halt, pre-reset, under-reset, attach).")
 
     @classmethod
@@ -168,8 +170,8 @@ class SubcommandBase:
         else:
             pt.header = True
         pt.border = True
-        pt.hrules = prettytable.HEADER
-        pt.vrules = prettytable.NONE
+        pt.hrules = prettytable.HRuleStyle.HEADER
+        pt.vrules = prettytable.VRuleStyle.NONE
         return pt
 
     def _modified_option_defaults(self) -> Dict[str, Any]:

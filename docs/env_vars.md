@@ -6,6 +6,12 @@ title: Environment variables
 
 <tr><th>Variable</th><th>Description</th></tr>
 
+<tr><td><code>CMSIS_PACK_ROOT</code></td><td>
+Path to the CMSIS-Pack root used by cpackget and pyOCD.
+See <a href="{% link _docs/target_support.md %}#pack-usage-with-cpackget">Target support</a>
+for platform defaults.
+</td></tr>
+
 <tr><td>
 <a if="pyocd_project_dir"><p><code>PYOCD_COLOR</code></p></a>
 </td><td>
@@ -45,4 +51,3 @@ by default.</p>
 </td></tr>
 
 </table>
-
