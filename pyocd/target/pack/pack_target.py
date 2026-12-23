@@ -27,6 +27,7 @@ from .target_index import (TargetIndex, TargetIndexError)
 from ..family import FAMILIES
 from .. import (normalise_target_type_name, TARGET)
 from ...core import exceptions
+from ...core.core_target import CoreProductNameSource
 from ...core.target import Target
 from ...coresight.ap import APv1Address
 from ...coresight.coresight_target import CoreSightTarget
@@ -511,6 +512,14 @@ class _PackTargetMethods:
         proc = _self._pack_device.processors_ap_map.get(cast(CortexM, core).ap.address)
         if proc is not None:
             core.node_name = proc.name
+            # The existing AP map may collapse multiple processor declarations onto one AP.
+            # Preserve that routing behaviour, but do not claim a product name if it is ambiguous.
+            matches = [p for p in _self._pack_device.processors_map.values()
+                        if p.ap_address == cast(CortexM, core).ap.address]
+            if len(matches) == 1:
+                source = CoreProductNameSource('pack', _self._pack_device.pack_path,
+                        _self._pack_device.part_number, _self._pack_device.pack_description.pack_id)
+                core.set_product_name(matches[0].dcore, source)
             CoreSightTarget.add_core(_self, core)
         else:
             LOG.info("Skipping core not described in debug topology")

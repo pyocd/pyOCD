@@ -17,7 +17,7 @@
 # limitations under the License.
 
 from enum import Enum
-from typing import (Dict, Tuple)
+from typing import (Dict, FrozenSet, Tuple)
 
 # pylint: disable=invalid_name
 
@@ -42,6 +42,8 @@ ARM_CortexM52 = 0xD24
 ARM_CortexM55 = 0xD22
 ARM_CortexM85 = 0xD23
 ARM_China_StarMC1 = 0x132
+# Retain the original symbol for users of the pre-Cortex-M42 name.
+ARM_China_StarMC3 = ARM_CortexM42
 # pylint: enable=invalid_name
 
 ## @brief User-friendly names for core types.
@@ -57,11 +59,17 @@ CORE_TYPE_NAME: Dict[Tuple[int, int], str] = {
         (CPUID_ARM,        ARM_CortexM23):     "Cortex-M23",
         (CPUID_ARM,        ARM_CortexM33):     "Cortex-M33",
         (CPUID_ARM,        ARM_CortexM35P):    "Cortex-M35P",
-        (CPUID_ARM_CHINA,  ARM_CortexM42):     "Cortex-M42",
+        (CPUID_ARM_CHINA,  ARM_CortexM42):     "Star-MC3",
         (CPUID_ARM_CHINA,  ARM_CortexM52):     "Cortex-M52",
         (CPUID_ARM,        ARM_CortexM55):     "Cortex-M55",
         (CPUID_ARM,        ARM_CortexM85):     "Cortex-M85",
         (CPUID_ARM_CHINA,  ARM_China_StarMC1): "Star-MC1",
+    }
+
+## @brief Additional CPU type names without changing the compatibility name.
+# These names refer to one CPUID record, not distinguishable hardware identities.
+CORE_TYPE_NAME_ALIASES: Dict[Tuple[int, int], FrozenSet[str]] = {
+        (CPUID_ARM_CHINA, ARM_CortexM42): frozenset(("Star-MC3", "Cortex-M42")),
     }
 
 class CoreArchitecture(Enum):

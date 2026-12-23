@@ -32,6 +32,62 @@ parameter accepts a dictionary of session options. Or, you may pass options as k
 The two methods may be combined.
 
 
+## CPU type and product names
+
+CPU type names, device declarations, and processor instance names serve different purposes:
+
+| Core interface | Meaning |
+| --- | --- |
+| `core.name` | Compatibility CPU type name derived from CPUID. |
+| `core.name_aliases` | Immutable set of accepted names for that CPU type. |
+| `core.matches_name(name)` | CPU type name matching, ignoring case and surrounding whitespace. |
+| `core.product_name` | CPU type declared by the selected device description, or `None`. |
+| `core.product_name_source` | Declaration source, or `None` when no name was supplied. |
+| `core.node_name` | Processor instance identifier used for core selection and debug sequence routing. |
+
+For the shared Arm-China CPUID record `(0x63, 0xD25)`, `core.name` retains the exact
+legacy string `Star-MC3`. `core.name_aliases` includes both `Star-MC3` and `Cortex-M42`.
+The constants `ARM_China_StarMC3` and `ARM_CortexM42` both retain the value `0xD25`.
+Default core and CoreSight component log descriptions also retain the legacy name, without
+appending declaration metadata or changing their format.
+
+For pack targets, `core.product_name` is the effective `Dcore` of the selected device or variant,
+including inherited attributes and overrides. It is not taken from `Pname`, an arbitrary installed
+pack, or a pack filename. For cbuild-run targets, it is the verbatim generated
+`system-resources.processors[].core` value associated with that processor's `pname`;
+for example, a generated value such as `CM42` is not rewritten to `Cortex-M42`.
+Names are left unset when the description is missing or processor association is ambiguous.
+
+| Selected DFP declaration | `core.name` | `core.product_name` |
+| --- | --- | --- |
+| `Dcore="Star-MC3"` | `Star-MC3` | `Star-MC3` |
+| `Dcore="Cortex-M42"` | `Star-MC3` | `Cortex-M42` |
+| No DFP or no usable declaration | `Star-MC3` | `None` |
+
+The immutable `CoreProductNameSource` record has `kind` (`pack` or `cbuild-run`), `path`,
+`device`, and `pack` fields. `pack` contains `Vendor::Pack@version` when the selected
+description supplies it; it may omit a version or be `None` for incomplete descriptions.
+For a pack target, `path` identifies the actual pack archive or expanded directory. For
+cbuild-run, it identifies the run description, and `pack` is its `device-pack` declaration.
+These fields make a declaration change between pack versions traceable without scanning other packs.
+
+Example for new name-aware code:
+
+```py
+core = session.target.selected_core
+assert core is not None
+if core.matches_name("Cortex-M42"):
+  print(core.product_name or core.name)
+  print(core.product_name_source)
+```
+
+Alias matching does not select a processor instance: continue to use the existing `Pname` /
+`node_name` for that. Neither a compatibility name, an alias, nor a device declaration proves
+a distinct silicon identity. Use architecture, extension, and register information for capability
+checks. Product names do not change the device target, debug implementation, memory map, or flash
+algorithm selection; do not replace a device's DFP merely to change its displayed CPU name.
+
+
 ## DP access
 
 The DP is controlled through an instance of the `DebugPort` class (in `pyocd.coresight.dap`). You
