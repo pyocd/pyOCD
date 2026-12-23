@@ -1,5 +1,5 @@
 # pyOCD debugger
-# Copyright (c) 2006-2013,2018,2025 Arm Limited
+# Copyright (c) 2006-2013,2018,2025-2026 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
 # Copyright (c) 2023 Benjamin Sølberg
 # SPDX-License-Identifier: Apache-2.0
@@ -49,8 +49,9 @@ class Board(GraphNode):
 
         1. `target` parameter
         2. `target_override` session option
-        3. `board_info.target` parameter
-        4. Last resort `cortex_m` target type. If this type is used, a warning is printed (unless the
+        3. `cbuild-run` target
+        4. `board_info.target` parameter
+        5. Last resort `cortex_m` target type. If this type is used, a warning is printed (unless the
             `warning.cortex_m_default` option is disabled).
 
         @param self
@@ -116,6 +117,10 @@ class Board(GraphNode):
         if self._target_type not in TARGET:
             pack_target.ManagedPacks.populate_target(target)
 
+        # Create target from the cpackget target index.
+        if self._target_type not in TARGET:
+            pack_target.PackTargets.populate_target_from_index(target)
+
         # Create Target instance.
         try:
             self.target = TARGET[self._target_type](session)
@@ -127,7 +132,8 @@ class Board(GraphNode):
                 "for how to install additional target support.") from exc
 
         # Tell the user what target type is selected.
-        LOG.info("Target type is %s", self._target_type)
+        if not cbuild_run:
+            LOG.info("Target type is %s", self._target_type)
 
         self._name = board_info.name if (board_info and board_info.name) \
                 else f"Generic {self.target_type} board"

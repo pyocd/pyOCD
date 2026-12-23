@@ -19,7 +19,6 @@ from __future__ import annotations
 import logging
 import yaml
 import os
-import platform
 
 from pathlib import Path
 from copy import deepcopy
@@ -27,6 +26,7 @@ from dataclasses import dataclass
 from typing import (cast, Optional, Set, Dict, List, Tuple, Any, Literal, TYPE_CHECKING)
 
 from ..pack.flash_algo import PackFlashAlgo
+from ..pack.cmsis_pack import get_cmsis_pack_root
 from ...flash.flash_dsq import FlashDebugSequence
 from .. import (normalise_target_type_name, TARGET)
 from ...coresight.coresight_target import CoreSightTarget
@@ -257,30 +257,14 @@ class CbuildRun:
                 raise CbuildRunError(f"Cannot access .cbuild-run.yml file '{yml_path}': {err.strerror}") from err
 
     def _cmsis_pack_root(self) -> None:
-        """@brief Sets the CMSIS_PACK_ROOT environment variable if not already set.
-
-        Platform dependant default values are defined in:
-        https://open-cmsis-pack.github.io/cmsis-toolbox/installation/#environment-variables
-        """
-        # Check if the CMSIS_PACK_ROOT environment variable is already set.
-        # This variable specifies the root directory for CMSIS packs, which are essential for device support.
+        """@brief Export the default CMSIS-Pack root if the variable is unset."""
         if 'CMSIS_PACK_ROOT' in os.environ:
             return
 
-        # Get the system platform
-        system = platform.system()
-
-        # Set the CMSIS_PACK_ROOT environment variable based on the platform
-        if system == 'Windows':
-            # Windows detected, set the Windows default path
-            cmsis_pack_root = Path(os.path.expandvars("${LOCALAPPDATA}\\Arm\\Packs")).expanduser().resolve()
-        elif system in {'Linux', 'Darwin'}:
-            # Linux or macOS detected, set the Linux/macOS default path
-            # Note: WSL is treated as 'Linux'
-            cmsis_pack_root = Path(os.path.expandvars("${HOME}/.cache/arm/packs")).expanduser().resolve()
-        else:
-            raise CbuildRunError(f"Unsupported platform '{system}' for CMSIS_PACK_ROOT. "
-                                 "Please set the CMSIS_PACK_ROOT environment variable manually.")
+        try:
+            cmsis_pack_root = get_cmsis_pack_root()
+        except ValueError as err:
+            raise CbuildRunError(str(err)) from err
 
         os.environ['CMSIS_PACK_ROOT'] = str(cmsis_pack_root)
         LOG.debug("CMSIS_PACK_ROOT set to: '%s'", os.environ['CMSIS_PACK_ROOT'])
@@ -347,7 +331,6 @@ class CbuildRun:
         if self._device is None:
             device = self._data.get('device', '')
             self._device = device.split('::')[1] if '::' in device else device
-            LOG.info("Target device: %s", self._device)
         return self._device
 
     @property
@@ -600,7 +583,6 @@ class CbuildRun:
         """@brief Primary core number from debugger settings."""
         start_pname = self.debugger.get('start-pname')
         if start_pname is not None:
-            LOG.info("start-pname: %s", start_pname)
             return next((i for i, proc_info in enumerate(self.sorted_processors)
                         if proc_info.name == start_pname), None)
         return None
@@ -684,6 +666,13 @@ class CbuildRun:
 
         return tuple(stdio_mode)
 
+    def _resolve_path(self, file_path: str) -> str:
+        """@brief Resolve a file path relative to the cbuild-run directory."""
+        path = Path(os.path.expandvars(str(file_path))).expanduser()
+        if not path.is_absolute():
+            path = self._base_path / path
+        return str(path.resolve())
+
     @property
     def stdio_file(self) -> Dict[str, Optional[Tuple]]:
         """@brief STDIO file path assignments from debugger section.
@@ -700,11 +689,7 @@ class CbuildRun:
         def _resolve_path(file_path: Optional[str], strict: bool = False) -> Optional[str]:
             if file_path is None:
                 return None
-            file_path_obj = Path(os.path.expandvars(str(file_path))).expanduser()
-            # Resolve relative to base_path if not absolute
-            if not file_path_obj.is_absolute():
-                file_path_obj = self._base_path / file_path_obj
-            resolved_path = file_path_obj.resolve()
+            resolved_path = Path(self._resolve_path(file_path))
             # In strict mode check if the file exists
             if strict and not resolved_path.is_file():
                 LOG.warning("STDIO file '%s' not found", resolved_path)
@@ -762,7 +747,13 @@ class CbuildRun:
 
     @property
     def rtt(self) -> Optional[Tuple]:
-        rtt = self.debugger.get('rtt') or []
+        rtt = deepcopy(self.debugger.get('rtt') or [])
+        for config in rtt:
+            for channel in config.get('channel') or []:
+                if channel.get('mode') == 'file':
+                    for key in ('file-in', 'file-out'):
+                        if channel.get(key):
+                            channel[key] = self._resolve_path(channel[key])
         return tuple(rtt) if rtt else None
 
     @property
@@ -775,7 +766,7 @@ class CbuildRun:
         if file is None:
             # Set default systemview file name if not provided
             file = self._cbuild_run_path.split('.cbuild-run')[0] + '.SVDat'
-        return file if file else None
+        return self._resolve_path(file) if file else None
 
     @property
     def systemview_auto_start(self) -> Optional[bool]:
@@ -812,6 +803,10 @@ class CbuildRun:
             target = normalise_target_type_name(self.target)
         elif target != normalise_target_type_name(self.target):
             return
+
+        LOG.info("Target device: %s", self.target)
+        if (primary_core := self.primary_core) is not None:
+            LOG.info("start-pname: %s", self.sorted_processors[primary_core].name)
 
         # Check if we're overwriting an existing target.
         if target in TARGET:

@@ -190,8 +190,8 @@ class ListGenerator(object):
             targets.append(d)
 
         if not source_filter or source_filter == 'pack':
-            # Add targets from cmsis-pack-manager cache.
-            for dev in pack_target.ManagedPacks.get_installed_targets():
+            # Add targets from installed CMSIS-Packs.
+            for dev in pack_target.PackTargets.get_installed_targets(name_filter, vendor_filter):
                 try:
                     # Filter by name.
                     if name_filter and name_filter not in dev.part_number.lower():

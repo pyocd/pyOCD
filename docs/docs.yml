@@ -17,6 +17,7 @@
   - multicore_debug
   - semihosting
   - swo_swv
+  - segger_rtt_sv
   - memory_attributes
   - target_family_notes
   - faq

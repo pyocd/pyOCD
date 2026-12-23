@@ -53,6 +53,30 @@ pyocd erase --mass
 Unlocking of flash security is supported for all Kinetis targets. For more, see the
 [security and protection]({% link _docs/security.md %}) documentation.
 
+### i.MX95
+
+The System Manager runs on the Cortex-M33 and controls the Cortex-M7.
+
+- `mimx95_cm7`, `mimx95_cm7_mx25um`: debug the Cortex-M7 while the System Manager keeps running.
+- `mimx95_cm33`, `mimx95_cm33_mx25um`: debug the Cortex-M33. Every reset is a SoC reset, and reset and
+  halt is not supported. A flash halts the System Manager and the Cortex-M7, and ends with a SoC reset.
+- The `_mx25um` targets program a Macronix MX25UM octal NOR on XSPI1 port A, at 0x28000000.
+
+A Cortex-M7 reset restarts only that core, unless you ask for `sysresetreq`, which asks the System Manager
+to reset it. The `pre-reset` and `under-reset` connect modes are not supported on the Cortex-M7 targets.
+
+On most targets the application vector table is at a fixed address. On the Cortex-M7 it depends on the
+image, so pyOCD makes a best guess from the current VTOR, or the start of boot memory if that is not
+usable. If the guess is wrong, the reset fails and tells you to set the `imx95.vtor` session option (the
+older name `vtor` still works):
+
+    pyocd flash -t mimx95_cm7_mx25um -a 0x28020000 -O imx95.vtor=0x28020800 app.bin
+
+A flash or erase leaves the Cortex-M7 halted until a restart completes.
+
+If the Cortex-M7 locks up after every reset, connect fails. Reset the SoC with
+`pyocd reset -t mimx95_cm33 -m hw`, then flash a good image if it still locks up.
+
 
 ## HDSC
 
