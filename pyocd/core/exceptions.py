@@ -34,8 +34,22 @@ class TargetSupportError(Error):
     pass
 
 class ProbeError(Error):
-    """@brief Error communicating with the debug probe"""
-    pass
+    """@brief Error communicating with the debug probe
+
+    Positional arguments passed to the constructor are passed through to the superclass'
+    constructor, and thus operate like any other standard exception class. A status code reported
+    by the probe can optionally be recorded by passing it to the constructor as the 'status'
+    keyword argument. The status, if set, is available through the 'status' property so that
+    library users can tell probe-reported errors apart programmatically.
+    """
+    def __init__(self, *args, **kwargs):
+        super(ProbeError, self).__init__(*args)
+        self._status = kwargs.get('status', None)
+
+    @property
+    def status(self):
+        """@brief Status code reported by the probe, or None if not recorded."""
+        return self._status
 
 class ProbeDisconnected(ProbeError):
     """@brief The connection to the debug probe was lost"""

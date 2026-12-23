@@ -91,3 +91,15 @@ class TestFlashFailure:
         assert e.address == 0x4000
         assert e.result_code == 0x104
 
+
+# Tests for ProbeError.
+class TestProbeError:
+    def test_no_status(self):
+        e = ProbeError("connection failed")
+        assert e.status == None
+        assert str(e) == "connection failed"
+
+    def test_status(self):
+        e = ProbeError("STLink error (29): Bad AP", status=0x1d)
+        assert e.status == 0x1d
+        assert str(e) == "STLink error (29): Bad AP"
