@@ -2,6 +2,7 @@
 # Copyright (c) 2006-2013,2018-2021,2025,2026 Arm Limited
 # Copyright (c) 2020 Koji Kitayama
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -750,14 +751,29 @@ class DAPAccessCMSISDAP(DAPAccessIntf):
             return
 
         self._interface.open()
+        try:
+            self._initialize_interface()
+        except BaseException:
+            # A failed open never reaches the caller's context manager exit.
+            if not self._has_opened_once:
+                self._cached_info.clear()
+                self._cmsis_dap_version = CMSISDAPVersion.V1_0_0
+                self._fw_version = None
+            try:
+                self._interface.close()
+            except Exception:
+                LOG.debug("Failed to close CMSIS-DAP interface after open failed", exc_info=True)
+            raise
+        self._is_open = True
 
+    def _initialize_interface(self) -> None:
+        """@brief Configure the acquired transport, reusing previously completed identification."""
         # If this probe has already been opened and examined previously, we don't need to examine it again.
         if self._has_opened_once:
             self._init_deferred_buffers()
             if self._has_swo_uart:
                 self._swo_disable()
                 self._swo_status = SWOStatus.DISABLED
-            self._is_open = True
             return
 
         if session.Session.get_current().options['cmsis_dap.limit_packets'] or DAPSettings.limit_packets:
@@ -811,7 +827,6 @@ class DAPAccessCMSISDAP(DAPAccessIntf):
         self._init_deferred_buffers()
 
         self._has_opened_once = True
-        self._is_open = True
 
     @locked
     def close(self):
