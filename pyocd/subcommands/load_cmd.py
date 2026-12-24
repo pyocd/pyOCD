@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2021-2022 Chris Reed
 # Copyright (c) 2025-2026 Arm Limited
+# Copyright (c) 2026 Ying-Chun Lee
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -157,11 +158,6 @@ class LoadSubcommand(SubcommandBase):
                 # Get an initial path with the argument as-is.
                 file_path = Path(filename).expanduser()
 
-                # Get the file format from the command line argument or from the cbuild-run output.
-                file_format = self._args.format
-                if file_format is None and cbuild_files:
-                    file_format = cbuild_files[filename][0]
-
                 # Look for a base address suffix. If the supplied argument including an address suffix
                 # references an existing file, then the address suffix is not extracted.
                 if "@" in filename and not file_path.exists():
@@ -173,12 +169,20 @@ class LoadSubcommand(SubcommandBase):
                         return 1
                 else:
                     base_address = self._args.base_address
-                    if base_address is None and cbuild_files:
-                        base_address = cbuild_files[filename][1]
 
                 # Resolve our path.
                 file_path = Path(filename).expanduser().resolve()
                 filename = str(file_path)
+
+                # Get the file format and base address from the cbuild-run output if the file is listed
+                # there (keyed by resolved path) and they were not given on the command line.
+                file_format = self._args.format
+                cbuild_file = cbuild_files.get(filename)
+                if cbuild_file is not None:
+                    if file_format is None:
+                        file_format = cbuild_file[0]
+                    if base_address is None:
+                        base_address = cbuild_file[1]
 
                 if base_address is None:
                     LOG.info("Loading %s", filename)
