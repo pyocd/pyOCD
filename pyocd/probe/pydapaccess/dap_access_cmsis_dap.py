@@ -2,6 +2,7 @@
 # Copyright (c) 2006-2013,2018-2021,2025,2026 Arm Limited
 # Copyright (c) 2020 Koji Kitayama
 # Copyright (c) 2021-2022 Chris Reed
+# Copyright (c) 2026 Benjamin Cabé
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -793,6 +794,8 @@ class DAPAccessCMSISDAP(DAPAccessIntf):
         self._packet_size = self.identify(self.ID.MAX_PACKET_SIZE)
         assert isinstance(self._packet_size, int)
         self._interface.set_packet_size(self._packet_size)
+        # The interface may limit the packet size below what the probe reports.
+        self._packet_size = self._interface.get_packet_size()
         self._capabilities = self.identify(self.ID.CAPABILITIES)
         assert isinstance(self._capabilities, int)
         self._has_swo_uart = (self._capabilities & Capabilities.SWO_UART) != 0
