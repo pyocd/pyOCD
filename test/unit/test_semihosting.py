@@ -2,6 +2,7 @@
 # Copyright (c) 2006-2020 Arm Limited
 # Copyright (c) 2022-2023 Chris Reed
 # Copyright (c) 2023 Hardy Griech
+# Copyright (c) 2026 Andrew Jessop
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,7 +24,11 @@ import logging
 # import telnetlib
 
 from pyocd.core.helpers import ConnectHelper
+from pyocd.core.memory_map import DeviceRegion
+from pyocd.core.session import Session
 from pyocd.core.target import Target
+from pyocd.coresight.cortex_m import CortexM
+from pyocd.debug.context import DebugContext
 from pyocd.debug import semihost
 from pyocd.utility.server import StreamServer
 from pyocd.utility.timeout import Timeout
@@ -92,6 +97,68 @@ def run_til_halt(tgt, semihostagent):
 NOP = 0x46c0
 BKPT_00 = 0xbe00
 BKPT_AB = 0xbeab
+
+@pytest.fixture
+def mock_semihost_request(mockcore):
+    """Dispatch a semihost request from a simulated BKPT, without a probe."""
+    mockcore.session = Session(None, options={"no_config": True})
+    mockcore.regions.append((DeviceRegion(start=CortexM.DFSR, length=4), bytearray(4)))
+    mockcore.find_breakpoint = lambda addr: None
+    ctx = DebugContext(mockcore)
+    agent = semihost.SemihostAgent(ctx)
+    pc = mockcore.flash_region.start
+    ctx.write32(CortexM.DFSR, CortexM.DFSR_BKPT)
+    ctx.write16(pc, BKPT_AB)
+
+    def invoke(op: int, args: int) -> int:
+        ctx.write_core_register('pc', pc)
+        ctx.write_core_register('r0', op)
+        ctx.write_core_register('r1', args)
+        assert agent.check_and_handle_semihost_request()
+        assert ctx.read_core_register('pc') == pc + 2
+        return ctx.read_core_register('r0')
+
+    yield invoke
+    agent.cleanup()
+
+
+@pytest.mark.parametrize("commandline, capacity, expected", [
+    ("abc", 4, b"abc"),
+    ("abc", 16, b"abc"),
+    ("abc", 3, b"ab"),
+    ("abc", 1, b""),
+    ("é €", 7, "é €".encode()),
+    ("é €", 16, "é €".encode()),
+    ("é abc", 4, "é ".encode()),
+    ("é€", 4, "é".encode()),
+    ("é", 2, b""),
+    ("a" * 80, 81, b"a" * 80),
+])
+def test_get_cmdline(mock_semihost_request, mockcore, commandline, capacity, expected):
+    args = mockcore.ram_region.start
+    buffer = args + 32
+    mockcore.session.options["semihost.commandline"] = commandline
+    mockcore.write_memory_block32(args, [buffer, capacity])
+    mockcore.write_memory_block8(buffer - 1, [0xa5] * (capacity + 2))
+
+    assert mock_semihost_request(semihost.SemihostingRequests.SYS_GET_CMDLINE, args) == 0
+
+    assert mockcore.read_memory_block32(args, 2) == [buffer, len(expected)]
+    # Check the terminator, unused capacity, and a guard byte on either side.
+    actual = bytes(mockcore.read_memory_block8(buffer - 1, capacity + 2))
+    assert actual == b"\xa5" + expected + b"\0" + b"\xa5" * (capacity - len(expected))
+
+
+@pytest.mark.parametrize("commandline, capacity", [("abc", 0), (None, 16), ("", 16)])
+def test_get_cmdline_error_does_not_write(mock_semihost_request, mockcore, commandline, capacity):
+    args = mockcore.ram_region.start
+    mockcore.session.options["semihost.commandline"] = commandline
+    mockcore.write_memory_block32(args, [args + 32, capacity])
+    before = bytes(mockcore.ram)
+
+    assert mock_semihost_request(semihost.SemihostingRequests.SYS_GET_CMDLINE, args) == -1
+    assert bytes(mockcore.ram) == before
+
 
 class RecordingSemihostIOHandler(semihost.SemihostIOHandler):
     """@brief Semihost IO handler that records output.

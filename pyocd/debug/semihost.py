@@ -655,7 +655,11 @@ class SemihostAgent:
         if length == 0:
             return -1
 
-        cmdline_bytes = cmdline.encode()[:length - 1] # Ensure room for null byte.
+        payload_capacity = length - 1  # Reserve one byte for the NUL terminator.
+        cmdline_bytes = cmdline.encode()
+        if len(cmdline_bytes) > payload_capacity:
+            # Drop any partial UTF-8 character at the end of the slice.
+            cmdline_bytes = cmdline_bytes[:payload_capacity].decode(errors='ignore').encode()
         self.context.write_memory_block8(ptr, cmdline_bytes + b'\x00')
         self.context.write32(args + 4, len(cmdline_bytes)) # TODO resume assumption about pointer size!
         return 0
