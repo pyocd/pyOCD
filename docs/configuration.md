@@ -46,6 +46,10 @@ arguments. This can be helpful if you are running pyOCD from another tool or app
 directory can also be set using the `PYOCD_PROJECT_DIR` environment variable. Command line arguments
 have precedence over the environment variable.
 
+Save configuration and logging YAML files as UTF-8. UTF-16 files need a byte order mark.
+If your files use a local encoding such as GBK, convert them to UTF-8. For Python user scripts,
+you can also declare the source encoding at the top of the file (for example, `# coding: gbk`).
+
 ## Config file
 
 pyOCD supports a YAML configuration file that lets you set session options that either apply to

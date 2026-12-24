@@ -1,6 +1,7 @@
 # pyOCD debugger
 # Copyright (c) 2018-2020,2025-2026 Arm Limited
 # Copyright (c) 2021-2023 Chris Reed
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -270,7 +271,7 @@ class Session(Notifier):
 
             if configPath is not None:
                 try:
-                    with open(configPath, 'r') as configFile:
+                    with open(configPath, 'rb') as configFile:
                         LOG.debug("Loading config from: %s", configPath)
                         config = yaml.safe_load(configFile)
                         # Allow an empty config file.
@@ -375,7 +376,7 @@ class Session(Notifier):
 
             if loggingConfigPath is not None:
                 try:
-                    with open(loggingConfigPath, 'r') as configFile:
+                    with open(loggingConfigPath, 'rb') as configFile:
                         config = yaml.safe_load(configFile)
                         LOG.debug("Using logging configuration from: %s", config)
                 except IOError as err:
@@ -600,8 +601,8 @@ class Session(Notifier):
 
         if script_path is not None:
             try:
-                # Read the script source.
-                with open(script_path, 'r') as script_file:
+                # Let compile() honour Python source encodings instead of the locale.
+                with open(script_path, 'rb') as script_file:
                     LOG.debug("Loading user script: %s", script_path)
                     script_source = script_file.read()
 
