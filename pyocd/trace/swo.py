@@ -2,6 +2,7 @@
 # Copyright (c) 2017-2019,2026 Arm Limited
 # Copyright (c) 2021-2022 Chris Reed
 # Copyright (c) 2026 Adafruit Industries
+# Copyright (c) 2026 Solarboaters
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -35,6 +36,8 @@ class SWOParser:
     A SWOParser instance can be reused for multiple SWO sessions. If a break in SWO data streaming
     occurs, the reset() method should be called before passing further data to parse().
     """
+    MAX_PENDING_EVENTS = 1024
+
     def __init__(self, core: "CoreTarget", sink: Optional["TraceEventSink"] = None) -> None:
         self.reset()
         self._core = core
@@ -44,6 +47,7 @@ class SWOParser:
         self._bytes_parsed = 0
         self._itm_page = 0
         self._timestamp = 0
+        self._pending_since: Optional[float] = None
         self._pending_events: List[events.TraceEvent] = []
         self._pending_data_trace = None
 
@@ -75,8 +79,29 @@ class SWOParser:
             self._parser.send(value)
             self._bytes_parsed += 1
 
+    def flush_if_due(self, now: float, timeout: float) -> None:
+        """@brief Limit how long the oldest event waits for a timestamp, using monotonic seconds."""
+        if self._pending_since is None:
+            if self._pending_events or self._pending_data_trace is not None:
+                self._pending_since = now
+        elif now - self._pending_since >= timeout:
+            self.flush()
+
+    def flush(self) -> None:
+        """@brief Emit buffered events using their last known target timestamps.
+
+        Use when a timestamp does not arrive within the reader's timeout, or at end of stream.
+        An incomplete packet is retained, so parsing can resume on the next input chunk.
+        """
+        if self._pending_data_trace is not None:
+            self._pending_events.append(self._pending_data_trace)
+            self._pending_data_trace = None
+        self._flush_events()
+
     def _flush_events(self) -> None:
         """@brief Send all pending events to event sink."""
+        # A single parse() can end one batch and start another.
+        self._pending_since = None
         if self._sink is not None:
             for event in self._pending_events:
                 self._sink.receive(event)
@@ -126,6 +151,8 @@ class SWOParser:
 
         # Handle merging data trace events.
         if self._merge_data_trace_events(event):
+            if len(self._pending_events) >= self.MAX_PENDING_EVENTS:
+                self._flush_events()
             return
 
         if isinstance(event, events.TraceTimestamp):
@@ -137,7 +164,7 @@ class SWOParser:
             if isinstance(event, events.TraceOverflow):
                 flush = True
 
-        if flush:
+        if flush or len(self._pending_events) >= self.MAX_PENDING_EVENTS:
             self._flush_events()
 
     def _parse(self) -> Generator[None, int, None]:
