@@ -18,6 +18,7 @@
 # limitations under the License.
 
 from time import sleep
+import sys
 import colorama
 import prettytable
 from typing import (Any, List, Mapping, Optional, Sequence, TYPE_CHECKING)
@@ -296,6 +297,10 @@ class ConnectHelper:
                     has_target = ((target_type_name in TARGET)
                                 or is_pack_target_available(target_type_name, Session.get_current()))
                     target_mark = ("✖︎", "✔︎")[has_target]
+                    try:
+                        target_mark.encode(getattr(sys.stdout, 'encoding', None) or 'utf-8')
+                    except UnicodeEncodeError:
+                        target_mark = ('x', '+')[has_target]
                     target_color = colorama.Fore.LIGHTGREEN_EX if has_target else colorama.Fore.RED
                     target_type_desc = f"{target_color}{target_mark} {target_type_name}"
                 else:
